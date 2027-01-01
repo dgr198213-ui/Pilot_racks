@@ -1,6 +1,6 @@
 const DB_NAME = 'pilot-racks-local';
-const DB_VERSION = 2;
-const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes'];
+const DB_VERSION = 3;
+const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos'];
 
 function abrirDB() {
   return new Promise((resolve, reject) => {
@@ -33,6 +33,13 @@ function abrirDB() {
         const store = db.createObjectStore('componentes', { keyPath: 'id' });
         store.createIndex('espacioId', 'espacioId', { unique: false });
         store.createIndex('proyectoId', 'proyectoId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('datosTecnicos')) {
+        const store = db.createObjectStore('datosTecnicos', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
+        store.createIndex('documentoId', 'documentoId', { unique: false });
+        store.createIndex('datoRaizId', 'datoRaizId', { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -142,6 +149,68 @@ export async function iniciarAlmacenLocal() {
     listarComponentes: async espacioId => {
       const store = db.transaction(['componentes'], 'readonly').objectStore('componentes');
       return peticion(store.index('espacioId').getAll(espacioId));
+    },
+    guardarDatoTecnico: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto no pertenece al espacio activo.');
+      const documentoId = String(datos.documentoId || '').trim();
+      if (!documentoId) throw new Error('Cada dato técnico debe proceder de un documento local.');
+      const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
+      if (!documento || documento.espacioId !== espacioId) throw new Error('El documento de origen no pertenece al espacio activo.');
+      const idDato = id();
+      const dato = {
+        id: idDato, datoRaizId: idDato, revision: 1, espacioId, proyectoId, documentoId,
+        fabricante: String(datos.fabricante || documento.fabricante || '').trim(),
+        referencia: String(datos.referencia || documento.referencia || '').trim(),
+        revisionDocumento: String(datos.revisionDocumento || '').trim(),
+        localizador: { pagina: String(datos.pagina || '').trim(), seccion: String(datos.seccion || '').trim(), tabla: String(datos.tabla || '').trim(), celda: String(datos.celda || '').trim() },
+        nombreDato: String(datos.nombreDato || '').trim(), valor: typeof datos.valor === 'number' ? datos.valor : String(datos.valor ?? '').trim(),
+        unidad: String(datos.unidad || '').trim(), condiciones: String(datos.condiciones || '').trim(),
+        origen: String(datos.origen || 'TRANSCRIPCION_MANUAL').trim(),
+        estado: 'PENDIENTE_VALIDACION', validacion: null, hashDocumento: documento.sha256,
+        ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString()
+      };
+      if (!dato.fabricante || !dato.referencia || !dato.revisionDocumento || !dato.nombreDato || dato.valor === '' || !dato.unidad || !dato.condiciones) throw new Error('Completa fabricante, referencia, revisión documental, dato, valor, unidad y condiciones.');
+      if (!Object.values(dato.localizador).some(Boolean)) throw new Error('Indica página, sección, tabla o celda de origen.');
+      await transaccion(db, ['datosTecnicos'], 'readwrite', tx => tx.objectStore('datosTecnicos').add(dato));
+      await registrarEvento(db, espacioId, 'DATO_TECNICO_REGISTRADO_PENDIENTE', { datoId: dato.id, proyectoId, documentoId, hashDocumento: dato.hashDocumento });
+      return dato;
+    },
+    listarDatosTecnicos: async espacioId => {
+      const store = db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
+    aprobarDatoTecnico: async (espacioId, datoId, responsable) => {
+      const dato = await peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').get(datoId));
+      if (!dato || dato.espacioId !== espacioId) throw new Error('El dato técnico no pertenece al espacio activo.');
+      if (dato.estado !== 'PENDIENTE_VALIDACION') throw new Error('Solo se pueden aprobar datos pendientes. Para corregir un dato aprobado, crea una nueva revisión.');
+      const nombreResponsable = String(responsable || '').trim();
+      if (!nombreResponsable) throw new Error('Identifica al responsable de la revisión humana.');
+      const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(dato.documentoId));
+      if (!documento || documento.espacioId !== espacioId) throw new Error('No se encuentra el documento original local.');
+      const hashActual = await hashArchivo(documento.blob);
+      if (hashActual !== dato.hashDocumento || documento.sha256 !== dato.hashDocumento) throw new Error('El documento original no supera la comprobación SHA-256.');
+      const validacion = { estado: 'APROBADA', responsable: nombreResponsable, fecha: new Date().toISOString().slice(0, 10), hashComprobado: hashActual };
+      const actualizado = { ...dato, estado: 'APROBADO', validacion, actualizado: new Date().toISOString() };
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(['datosTecnicos', 'auditoria'], 'readwrite');
+        tx.objectStore('datosTecnicos').put(actualizado);
+        tx.objectStore('auditoria').add({ id: id(), espacioId, tipo: 'DATO_TECNICO_APROBADO', detalle: { datoId, revision: dato.revision, responsable: nombreResponsable, documentoId: dato.documentoId, hashDocumento: hashActual }, fecha: new Date().toISOString() });
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('Aprobación cancelada.'));
+      });
+      return actualizado;
+    },
+    crearRevisionDatoTecnico: async (espacioId, datoId, cambios = {}) => {
+      const anterior = await peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').get(datoId));
+      if (!anterior || anterior.espacioId !== espacioId) throw new Error('El dato técnico no pertenece al espacio activo.');
+      const documentoId = String(cambios.documentoId || anterior.documentoId);
+      const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
+      if (!documento || documento.espacioId !== espacioId) throw new Error('El nuevo documento de origen no pertenece al espacio activo.');
+      const nuevoId = id();
+      const nuevo = { ...anterior, ...cambios, id: nuevoId, datoRaizId: anterior.datoRaizId || anterior.id, revision: anterior.revision + 1, documentoId, hashDocumento: documento.sha256, estado: 'PENDIENTE_VALIDACION', validacion: null, ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      await transaccion(db, ['datosTecnicos'], 'readwrite', tx => tx.objectStore('datosTecnicos').add(nuevo));
+      await registrarEvento(db, espacioId, 'NUEVA_REVISION_DATO_TECNICO', { datoAnteriorId: anterior.id, datoNuevoId: nuevoId, revision: nuevo.revision });
+      return nuevo;
     },
     guardarDocumento: async (espacioId, file, datos = {}) => {
       if (!(file instanceof Blob)) throw new Error('Selecciona un archivo válido.');
