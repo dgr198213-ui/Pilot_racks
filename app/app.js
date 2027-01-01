@@ -295,7 +295,13 @@ $('#importar').addEventListener('change', async event => {
     for (const modelo of copia.modelosGeometricos) {
       if (!modelo.id || !copia.proyectos.some(proyecto => proyecto.id === modelo.proyectoId) ||
           !Number.isFinite(modelo.profundidadMm) || modelo.profundidadMm <= 0 ||
-          !Number.isFinite(modelo.alturaMm) || modelo.alturaMm <= 0 || !Array.isArray(modelo.vanos) || !modelo.vanos.length) {
+          !Number.isFinite(modelo.alturaMm) || modelo.alturaMm <= 0 ||
+          !Number.isFinite(modelo.posicionXMm) || modelo.posicionXMm < 0 ||
+          !Number.isFinite(modelo.posicionYMm) || modelo.posicionYMm < 0 ||
+          ![0,90,180,270].includes(modelo.orientacionGrados) ||
+          !Number.isFinite(modelo.naveAnchoMm) || modelo.naveAnchoMm <= 0 ||
+          !Number.isFinite(modelo.naveLongitudMm) || modelo.naveLongitudMm <= 0 ||
+          !Array.isArray(modelo.vanos) || !modelo.vanos.length) {
         throw new Error('La copia contiene una geometría de estantería incompleta o inválida.');
       }
       for (const vano of modelo.vanos) if (!vano.id || !Number.isFinite(vano.anchuraMm) || vano.anchuraMm <= 0 ||
