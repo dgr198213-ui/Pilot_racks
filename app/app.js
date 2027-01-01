@@ -1,4 +1,5 @@
 import { iniciarAlmacenLocal } from './local/almacen-local.js';
+import { validarDatoTecnico } from '../certificacion/datos-tecnicos.mjs';
 
 const $ = selector => document.querySelector(selector);
 const estado = $('#estado');
@@ -193,8 +194,8 @@ $('#importar').addEventListener('change', async event => {
     const idsDocumentos = new Set(copia.documentos.map(item => item.id));
     for (const dato of copia.datosTecnicos) {
       const doc = copia.documentos.find(item => item.id === dato.documentoId);
-      if (!dato.id || !idsProyectos.has(dato.proyectoId) || !doc || dato.hashDocumento !== doc.sha256 || dato.ejecutable !== false || !dato.nombreDato || !dato.unidad || !dato.condiciones || !['BORRADOR', 'PENDIENTE_VALIDACION', 'APROBADO', 'RECHAZADO', 'OBSOLETO'].includes(dato.estado)) throw new Error('La copia contiene un dato técnico incompleto o sin trazabilidad documental.');
-      if (dato.estado === 'APROBADO' && (!dato.validacion || dato.validacion.estado !== 'APROBADA' || !dato.validacion.responsable || !dato.validacion.fecha)) throw new Error('La copia contiene un dato aprobado sin registro de revisión humana.');
+      validarDatoTecnico(dato, { espacioId: copia.espacio.id, proyectoIds: idsProyectos, documento: doc });
+      if (dato.hashDocumento !== doc.sha256) throw new Error('La copia contiene un dato técnico cuya huella no coincide con su documento.');
     }
     for (const metodo of copia.metodos) if (!metodo.id || !idsProyectos.has(metodo.proyectoId) || !metodo.nombre || metodo.ejecutable !== false || (metodo.documentoId && !idsDocumentos.has(metodo.documentoId))) throw new Error('La copia contiene un método incompleto o referencias inválidas.');
     for (const componente of copia.componentes) if (!componente.id || !idsProyectos.has(componente.proyectoId) || !componente.tipo || !componente.nombre || (componente.documentoId && !idsDocumentos.has(componente.documentoId))) throw new Error('La copia contiene un componente incompleto o referencias inválidas.');
