@@ -1,5 +1,5 @@
-const CACHE = 'pilot-racks-shell-v7';
-const SHELL = ['./', './index.html', './app/styles.css', './app/app.js', './app/reportes.mjs', './app/local/almacen-local.js', './certificacion/datos-tecnicos.mjs', './certificacion/croquis.mjs', './certificacion/expediente.mjs', './certificacion/informe-html.mjs', './manifest.webmanifest'];
+const CACHE = 'pilot-racks-shell-v8';
+const SHELL = ['./', './index.html', './app/styles.css', './app/app.js', './app/reportes.mjs', './app/hallazgos.mjs', './app/local/almacen-local.js', './certificacion/datos-tecnicos.mjs', './certificacion/croquis.mjs', './certificacion/expediente.mjs', './certificacion/informe-html.mjs', './certificacion/hallazgos.mjs', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
