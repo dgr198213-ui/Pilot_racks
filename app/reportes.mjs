@@ -8,6 +8,17 @@ async function blobDataUrl(blob) {
   return `data:${blob.type || 'application/octet-stream'};base64,${btoa(binary)}`;
 }
 
+async function esperarEspacioInforme() {
+  const selector = document.querySelector('#espacioActivo');
+  if (selector?.value) return selector.value;
+  return new Promise(resolve => {
+    const observer = new MutationObserver(() => {
+      if (selector?.value) { observer.disconnect(); resolve(selector.value); }
+    });
+    if (selector) observer.observe(selector, { childList: true, attributes: true });
+  });
+}
+
 async function iniciarPanelInformes() {
   const lista = document.querySelector('#registrosExpediente');
   if (!lista || document.querySelector('#panelGenerarInforme')) return;
@@ -18,6 +29,7 @@ async function iniciarPanelInformes() {
   lista.parentElement.append(panel);
   const almacen = await iniciarAlmacenLocal();
   const select = panel.querySelector('#registroParaInforme');
+  await esperarEspacioInforme();
   const cargar = async () => {
     const espacioId = document.querySelector('#espacioActivo')?.value;
     if (!espacioId) return;
@@ -30,6 +42,8 @@ async function iniciarPanelInformes() {
   };
   document.querySelector('#espacioActivo')?.addEventListener('change', cargar);
   lista.addEventListener('click', cargar);
+  const observer = new MutationObserver(cargar);
+  observer.observe(lista, { childList: true, subtree: true });
   await cargar();
   panel.querySelector('#generarInforme').addEventListener('click', async () => {
     const popup = window.open('', '_blank');
