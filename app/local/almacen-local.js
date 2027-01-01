@@ -219,7 +219,7 @@ export async function iniciarAlmacenLocal() {
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(anterior.proyectoId));
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto asociado ya no pertenece al espacio activo.');
       const nuevoId = id();
-      const nuevo = { ...anterior, ...cambios, id: nuevoId, datoRaizId: anterior.datoRaizId || anterior.id, revision: anterior.revision + 1, documentoId, hashDocumento: documento.sha256, estado: 'PENDIENTE_VALIDACION', validacion: null, ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      const nuevo = { ...anterior, ...cambios, id: nuevoId, espacioId: anterior.espacioId, proyectoId: anterior.proyectoId, datoRaizId: anterior.datoRaizId || anterior.id, revision: anterior.revision + 1, documentoId, hashDocumento: documento.sha256, estado: 'PENDIENTE_VALIDACION', validacion: null, ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString() };
       validarDatoTecnico(nuevo, { espacioId, proyectoIds: new Set([nuevo.proyectoId]), documento });
       if (documento.fabricante && nuevo.fabricante !== documento.fabricante) throw new Error('El fabricante de la nueva revisión no coincide con el documento.');
       if (documento.referencia && nuevo.referencia !== documento.referencia) throw new Error('La referencia de la nueva revisión no coincide con el documento.');
