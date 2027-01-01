@@ -5,6 +5,8 @@ const estado = $('#estado');
 const espaciosSelect = $('#espacioActivo');
 const listaProyectos = $('#proyectos');
 const listaDocumentos = $('#documentos');
+const listaComponentes = $('#componentes');
+const listaMetodos = $('#metodos');
 let almacen;
 let espacioActivo = null;
 
@@ -48,7 +50,20 @@ async function refrescar() {
 
 async function refrescarContenido() {
   if (!espacioActivo) return;
-  const [proyectos, documentos] = await Promise.all([almacen.listarProyectos(espacioActivo), almacen.listarDocumentos(espacioActivo)]);
+  const [proyectos, documentos, componentes, metodos] = await Promise.all([almacen.listarProyectos(espacioActivo), almacen.listarDocumentos(espacioActivo), almacen.listarComponentes(espacioActivo), almacen.listarMetodos(espacioActivo)]);
+  for (const selector of ['#proyectoComponente', '#proyectoMetodo']) {
+    const select = $(selector); const anterior = select.value; select.replaceChildren();
+    for (const proyecto of proyectos) { const option = document.createElement('option'); option.value = proyecto.id; option.textContent = proyecto.nombre; select.append(option); }
+    if (proyectos.some(p => p.id === anterior)) select.value = anterior;
+  }
+  for (const selector of ['#documentoComponente', '#documentoMetodo']) {
+    const select = $(selector); const anterior = select.value; select.replaceChildren();
+    const vacio = document.createElement('option'); vacio.value = ''; vacio.textContent = 'Sin documento asociado'; select.append(vacio);
+    for (const doc of documentos) { const option = document.createElement('option'); option.value = doc.id; option.textContent = doc.nombre + ' · ' + doc.estadoValidacion; select.append(option); }
+    if (documentos.some(d => d.id === anterior)) select.value = anterior;
+  }
+  listaComponentes.innerHTML = componentes.length ? componentes.map(c => `<article class="item"><strong>${escapar(c.nombre)}</strong><span>${escapar(c.tipo)} · ${escapar(c.estadoIdentificacion)}</span><small>${escapar(c.fabricante || 'Fabricante no indicado')} / ${escapar(c.referencia || 'Referencia no indicada')}</small><small>Proyecto: ${escapar(proyectos.find(p => p.id === c.proyectoId)?.nombre || 'No encontrado')} · Ubicación: ${escapar(c.ubicacion || 'No indicada')}</small><small>Documento: ${escapar(documentos.find(d => d.id === c.documentoId)?.nombre || 'No asociado')}</small></article>`).join('') : '<p class="vacio">Todavía no hay componentes registrados.</p>';
+  listaMetodos.innerHTML = metodos.length ? metodos.map(m => `<article class="item"><strong>${escapar(m.nombre)}</strong><span>${escapar(m.disciplina)} · v${escapar(m.version)} · ${escapar(m.estado)}</span><small>Proyecto: ${escapar(proyectos.find(p => p.id === m.proyectoId)?.nombre || 'No encontrado')}</small><small>Documento: ${escapar(documentos.find(d => d.id === m.documentoId)?.nombre || 'No asociado')}</small><small>${escapar(m.objetivo || 'Sin objetivo descrito')}</small><small>Este método es descriptivo y no ejecutable.</small></article>`).join('') : '<p class="vacio">Todavía no hay métodos registrados.</p>';
   listaProyectos.innerHTML = proyectos.length ? proyectos.map(p => `<article class="item"><strong>${escapar(p.nombre)}</strong><span>${escapar(p.sistema)} · ${escapar(p.estado)}</span><small>Cliente: ${escapar(p.cliente || 'No indicado')}</small></article>`).join('') : '<p class="vacio">Todavía no hay proyectos.</p>';
   listaDocumentos.innerHTML = documentos.length ? documentos.map(d => `<article class="item"><strong>${escapar(d.nombre)}</strong><span>${escapar(d.categoria)} · ${bytes(d.tamanoBytes)} · ${escapar(d.estadoValidacion)}</span><small>${escapar(d.fabricante || 'Fabricante no indicado')} / ${escapar(d.referencia || 'Referencia no indicada')}</small><small>SHA-256: <code>${escapar(d.sha256)}</code></small><button class="secundario" data-descargar="${escapar(d.id)}">Descargar original</button></article>`).join('') : '<p class="vacio">Todavía no hay documentos.</p>';
 }
@@ -76,6 +91,24 @@ $('#formProyecto').addEventListener('submit', async event => {
     $('#formProyecto').reset();
     await refrescarContenido();
     mensaje('Proyecto guardado localmente.', 'ok');
+  } catch (error) { mensaje(error.message, 'error'); }
+});
+
+$('#formComponente').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    await almacen.guardarComponente(espacioActivo, $('#proyectoComponente').value, { tipo: $('#tipoComponente').value, nombre: $('#nombreComponente').value, fabricante: $('#fabricanteComponente').value, referencia: $('#referenciaComponente').value, ubicacion: $('#ubicacionComponente').value, documentoId: $('#documentoComponente').value, notas: $('#notasComponente').value });
+    $('#formComponente').reset(); await refrescarContenido();
+    mensaje('Componente registrado localmente, pendiente de revisión de identificación y evidencia.', 'ok');
+  } catch (error) { mensaje(error.message, 'error'); }
+});
+
+$('#formMetodo').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    await almacen.guardarMetodo(espacioActivo, $('#proyectoMetodo').value, { nombre: $('#nombreMetodo').value, disciplina: $('#disciplinaMetodo').value, version: $('#versionMetodo').value, objetivo: $('#objetivoMetodo').value, alcance: $('#alcanceMetodo').value, entradas: $('#entradasMetodo').value, procedimiento: $('#procedimientoMetodo').value, limitaciones: $('#limitacionesMetodo').value, documentoId: $('#documentoMetodo').value });
+    $('#formMetodo').reset(); $('#versionMetodo').value = '1.0'; await refrescarContenido();
+    mensaje('Método registrado localmente como pendiente de validación. No se ejecutará.', 'ok');
   } catch (error) { mensaje(error.message, 'error'); }
 });
 
@@ -120,7 +153,11 @@ $('#importar').addEventListener('change', async event => {
   if (!file) return;
   try {
     const copia = JSON.parse(await file.text());
-    if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || copia.versionFormato !== 1 || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
+    if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || ![1, 2].includes(copia.versionFormato) || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
+    copia.metodos ||= []; copia.componentes ||= [];
+    if (![copia.proyectos, copia.documentos, copia.auditoria, copia.metodos, copia.componentes].every(lista => Array.isArray(lista) && lista.every(item => item.espacioId === copia.espacio.id))) throw new Error('La copia contiene registros asociados a otro espacio.');
+    for (const metodo of copia.metodos) if (!metodo.id || !metodo.proyectoId || !metodo.nombre || metodo.ejecutable !== false) throw new Error('La copia contiene un método incompleto o ejecutable no permitido.');
+    for (const componente of copia.componentes) if (!componente.id || !componente.proyectoId || !componente.tipo || !componente.nombre) throw new Error('La copia contiene un componente incompleto.');
     if (copia.proyectos.some(item => item.espacioId !== copia.espacio.id) || copia.documentos.some(item => item.espacioId !== copia.espacio.id) || copia.auditoria.some(item => item.espacioId !== copia.espacio.id)) throw new Error('La copia contiene registros asociados a otro espacio.');
     const documentos = await Promise.all(copia.documentos.map(async doc => {
       const binario = atob(doc.contenidoBase64 || '');
@@ -132,13 +169,15 @@ $('#importar').addEventListener('change', async event => {
       const { contenidoBase64, ...metadata } = doc;
       return { ...metadata, blob: new Blob([datos], { type: doc.tipoMime || 'application/octet-stream' }) };
     }));
-    const db = indexedDB.open('pilot-racks-local', 1);
+    const db = indexedDB.open('pilot-racks-local', 2);
     db.onsuccess = () => {
-      const tx = db.result.transaction(['espacios', 'proyectos', 'documentos', 'auditoria'], 'readwrite');
+      const tx = db.result.transaction(['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes'], 'readwrite');
       tx.objectStore('espacios').put(copia.espacio);
       copia.proyectos.forEach(item => tx.objectStore('proyectos').put(item));
       documentos.forEach(item => tx.objectStore('documentos').put(item));
       copia.auditoria.forEach(item => tx.objectStore('auditoria').put(item));
+      copia.metodos.forEach(item => tx.objectStore('metodos').put(item));
+      copia.componentes.forEach(item => tx.objectStore('componentes').put(item));
       tx.oncomplete = async () => { db.result.close(); espacioActivo = copia.espacio.id; await refrescar(); mensaje('Copia importada localmente. Comprueba los documentos y sus huellas antes de utilizarlos.', 'ok'); };
       tx.onerror = () => mensaje('No se pudo importar la copia: ' + tx.error, 'error');
     };
