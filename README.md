@@ -235,6 +235,16 @@ La función SHA-256 solo compara los bytes que se le entregan con la huella regi
 
 `comprobarComponentesObligatorios` impide que una instalación vacía o con componentes requeridos ausentes avance como conforme. Incluso con todos los componentes presentes, devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, porque el inventario no sustituye las verificaciones estructurales.
 
+## Métodos y componentes locales (incremento v0.6.0)
+
+- El usuario puede registrar componentes por proyecto con tipo genérico, nombre, fabricante/referencia aportados por él, ubicación y vínculo a documento local.
+- El usuario puede registrar métodos de cálculo con versión, objetivo, alcance, entradas/unidades, procedimiento, limitaciones y documento de origen.
+- Ambos registros permanecen en IndexedDB local y se incluyen en copias de seguridad.
+- Los componentes nacen como `PENDIENTE_REVISION`; los métodos nacen como `PENDIENTE_VALIDACION`.
+- Los métodos son descriptivos y no ejecutables. No se usa `eval`, funciones dinámicas ni ejecución de fórmulas aportadas por usuarios.
+- No se ha implementado aprobación de métodos ni su conexión vinculante con el motor.
+- La copia de seguridad formato 2 incluye métodos y componentes; la importación mantiene compatibilidad con formato 1.
+
 ## 8. Protocolo obligatorio para continuar el trabajo
 
 Al retomar el proyecto:
@@ -264,7 +274,7 @@ Un cambio solo se considera terminado cuando:
 
 ## 10. Próximo paso recomendado
 
-El siguiente incremento debe conectar el registro de evidencias del motor con los documentos guardados localmente mediante identificadores y hash comprobado, y diseñar validación humana auditada en el dispositivo. Añadir gestión de métodos de cálculo y catálogo genérico de componentes en la interfaz. Después integrar el motor de trazado heredado sin modificar su fuente original. No incorporar backend de datos, autenticación central ni almacenamiento remoto.
+El siguiente incremento debe conectar los identificadores de documentos locales con el registro de evidencias del motor y exigir verificación SHA-256 del binario real. Después implementar flujo de revisión/validación humana local con historial de versiones y auditoría; solo más adelante diseñar un lenguaje declarativo limitado para reglas de cálculo, con parser, unidades y pruebas, sin ejecutar código arbitrario. No incorporar backend de datos, autenticación central ni almacenamiento remoto.
 
 ---
 
