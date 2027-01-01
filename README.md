@@ -128,11 +128,11 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 ## 4. Estado real del repositorio
 
 - Repositorio: `dgr198213-ui/Pilot_racks`.
-- Rama principal: `main` (sin incorporar todavía los cambios de esta entrega). Rama de trabajo: `feature/criterio-profesional-datos-tecnicos`.
+- Rama principal observada: `main`. Rama de trabajo actual: `bookish-umbrella`.
 - Visibilidad comprobada: pública. No cambiarla sin autorización expresa.
-- Versión declarada en `package.json`: `1.0.0` en la rama de trabajo. PR #1 permanece abierta; no se ha fusionado ni desplegado.
+- Versión declarada en `package.json`: `1.1.0`.
 - Entorno: Node.js 18 o superior; no hay dependencias externas declaradas.
-- La interfaz web estática (`index.html`, `app/`) utiliza IndexedDB local para espacios, proyectos, documentos, croquis, componentes, métodos, datos técnicos y registros de expediente; incluye copias JSON formato 6. El despliegue GitHub Pages debe comprobarse por separado.
+- La interfaz web estática (`index.html`, `app/`) utiliza IndexedDB local para espacios, proyectos, documentos, croquis, componentes, métodos, datos técnicos, registros de expediente y hallazgos; incluye copias JSON formato 7. El despliegue GitHub Pages debe comprobarse por separado.
 - GitHub Actions está configurado; los resultados de cada ejecución deben comprobarse en la página de Actions.
 - La ejecución remota de CI debe citarse por commit y resultado; no confundir un run anterior con el estado del último commit.
 
@@ -165,7 +165,7 @@ Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre f
 
 ### Pruebas y CI
 
-Comandos: `npm test` y `npm run verify`. La suite incluye pruebas del núcleo mecánico, datos técnicos, croquis, contratos y plantillas del expediente, checklist documental y verificaciones de demo. El workflow `.github/workflows/tests.yml` comprueba sintaxis de módulos, ejecuta las pruebas y verifica la demo. La CI de la entrega v1.0.0 debe confirmarse para el último commit de la rama antes de fusionar.
+Comandos: `npm test` y `npm run verify`. La suite incluye pruebas del núcleo mecánico, datos técnicos, croquis, contratos y plantillas del expediente, checklist documental y verificaciones de demo. El workflow `.github/workflows/tests.yml` comprueba sintaxis de módulos, ejecuta las pruebas y verifica la demo. El resultado remoto de CI debe confirmarse por commit antes de afirmar que una revisión concreta está desplegada.
 
 ## 5. Material heredado pendiente de integrar
 

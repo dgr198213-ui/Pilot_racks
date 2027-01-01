@@ -223,3 +223,10 @@
 - Las clasificaciones verde/ámbar/rojo son declarativas; no se automatiza la evaluación del daño ni se presume cumplimiento de UNE 58018.
 - La salida PDF sigue dependiendo de la impresión del navegador; no hay PDF normalizado ni DOCX.
 - Pendiente prueba manual en navegador de migración IndexedDB v4→v5, exportación/importación formato 7 con binarios, hallazgos y referencias enlazadas, y revisión de impresión con fotografías reales.
+
+## 2027-01-01 — Corrección del panel de informes
+
+- Se añade a `app/reportes.mjs` la importación faltante de `PLANTILLAS_EXPEDIENTE`.
+- Se incorpora una comprobación en `test/reportes.mjs` para detectar la ausencia de esa dependencia.
+- Se añade `favicon.svg`, se enlaza desde `index.html` y se incorpora a la caché PWA con `pilot-racks-shell-v10`.
+- Se actualiza el estado y la versión de las notas operativas para reflejar el paquete actual 1.1.0 y evitar referencias obsoletas a la entrega anterior.

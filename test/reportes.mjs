@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { escaparInforme, renderizarInformeHtml } from '../certificacion/informe-html.mjs';
+
+const testDir = path.dirname(fileURLToPath(import.meta.url));
+const moduloReportes = fs.readFileSync(path.join(testDir, '..', 'app', 'reportes.mjs'), 'utf8');
+assert.match(moduloReportes, /import\s+\{\s*PLANTILLAS_EXPEDIENTE\s*\}\s+from\s+'[^']*certificacion\/expediente\.mjs'/);
 
 assert.equal(escaparInforme('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
 const base = {
@@ -36,4 +43,4 @@ assert.match(html, /data:image\/jpeg;base64,AAAA/);
 assert.match(html, /no constituye una certificación/);
 assert.throws(() => renderizarInformeHtml({}), /Faltan datos/);
 assert.throws(() => renderizarInformeHtml({ ...base, registro: { ...base.registro, tipo: 'TIPO_DESCONOCIDO' } }), /plantilla/);
-console.log('OK: informe imprimible, escape HTML, datos de expediente, documentos, componentes y múltiples croquis (12 comprobaciones).');
+console.log('OK: informe imprimible, escape HTML, datos de expediente, documentos, componentes y múltiples croquis (13 comprobaciones).');
