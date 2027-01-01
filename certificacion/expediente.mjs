@@ -1,6 +1,6 @@
 const campo = (id, etiqueta, tipo = 'textarea') => ({ id, etiqueta, tipo });
 
-export const VERSION_ESQUEMA_EXPEDIENTE = 1;
+export const VERSION_ESQUEMA_EXPEDIENTE = 2;
 
 export const ESTADOS_REGISTRO_EXPEDIENTE = Object.freeze([
   'BORRADOR', 'EN_REVISION', 'EMITIDO', 'SUSTITUIDO', 'ANULADO'
@@ -18,7 +18,7 @@ export const DOCUMENTOS_BASE_EXPEDIENTE = Object.freeze([
   { id: 'VALIDACION_ESTATICA', nombre: 'Certificado / informe de validación estática', referencia: 'UNE 58014 §8.1', obligatorioUniversal: false },
   { id: 'VALIDACION_MONTAJE', nombre: 'Certificado / acta de validación de montaje', referencia: 'UNE 58014 §8.2', obligatorioUniversal: false },
   { id: 'VALIDACION_DOCUMENTAL', nombre: 'Registro de validación documental', referencia: 'UNE 58014 §8.3', obligatorioUniversal: false },
-  { id: 'INSPECCION_EXPERTO', nombre: 'Informe de inspección por experto', referencia: 'UNE 58014 §5.3; UNE 58018 §4.3', obligatorioUniversal: false }
+  { id: 'INFORME_IT_EXTERNO', nombre: 'Informe de inspección técnica por experto (documento externo)', referencia: 'UNE 58014:2025 §8.4 y Anexo A.3', obligatorioUniversal: false }
 ]);
 
 export const PLANTILLAS_EXPEDIENTE = Object.freeze([
@@ -133,52 +133,13 @@ export const PLANTILLAS_EXPEDIENTE = Object.freeze([
       campo('manual', 'Manual de instrucciones y mantenimiento: referencia y edición'),
       campo('prses', 'Nombramiento del PRSES y procedimiento de gestión'),
       campo('validaciones', 'Certificados / informes de validación estática, montaje y uso'),
-      campo('inspecciones', 'Informes de inspección experta aplicables'),
+      campo('informe_it_externo', 'Informe de IT por experto como documento externo, cuando sea exigible'),
       campo('faltantes_discrepancias', 'Documentos no localizados, discrepancias, reservas y justificación'),
       campo('conclusion', 'Conclusión documental y alcance de la revisión'),
       campo('responsable_fecha', 'Persona competente, fecha y firma')
     ]
   },
-  {
-    id: 'INFORME_INSPECCION_EXPERTO', nombre: 'Informe de inspección técnica por experto',
-    referencia: 'UNE 58014:2025 §5.3 y Anexo B.3; UNE 58018:2022',
-    nota: 'La periodicidad mínima general es 12 meses. En equipos manuales la inspección cubre el 100%; en automáticos se inspecciona al menos el 20% anual y se completa el 100% en 60 meses.',
-    campos: [
-      campo('inspector_organismo', 'Inspector experto y organismo / empresa'),
-      campo('cliente_emplazamiento', 'Cliente y emplazamiento'),
-      campo('fecha_antiguedad', 'Fecha, antigüedad y tipo de inspección'),
-      campo('operativa_cobertura', 'Operativa manual/automática, zonas y porcentaje realmente inspeccionado'),
-      campo('documentacion', 'Revisión documental, unidades de carga y equipo de manutención'),
-      campo('entorno', 'Condiciones del entorno, suelo, pasillos, iluminación y protecciones'),
-      campo('elementos', 'Elementos inspeccionados y cantidades'),
-      campo('danos_verde', 'Daños / observaciones nivel verde y localización'),
-      campo('danos_ambar', 'Daños nivel ámbar, medidas de aislamiento y fecha límite de actuación'),
-      campo('danos_rojo', 'Daños nivel rojo, descarga/aislamiento inmediato y acciones'),
-      campo('placas_holguras', 'Placas de carga, unidades de carga y holguras'),
-      campo('causas', 'Causas probables y evaluación de riesgos'),
-      campo('acciones', 'Acciones correctoras, responsables y seguimiento'),
-      campo('conclusion', 'Conclusiones y áreas no cubiertas'),
-      campo('fecha_proxima', 'Fecha prevista de próxima inspección', 'date'),
-      campo('plan_inspeccion', 'Plan de inspección y representantes del inspeccionado, si procede'),
-      campo('obstaculos', 'Obstáculos que puedan reducir la fiabilidad de las conclusiones'),
-      campo('areas_no_cubiertas', 'Áreas incluidas en el alcance pero no inspeccionadas'),
-      campo('opiniones_divergentes', 'Opiniones divergentes no resueltas, si existen'),
-      campo('recomendaciones', 'Recomendaciones y oportunidades de mejora'),
-      campo('seguimiento', 'Plan de seguimiento de acciones correctoras'),
-      campo('confidencialidad_distribucion', 'Declaración de confidencialidad y lista de distribución'),
-      campo('aprobacion_distribucion', 'Fecha, revisión y aprobación del informe')
-    ]
-  }
-]);
-
-export const CRITERIOS_INSPECCION = Object.freeze({
-  periodicidadMaximaMeses: 12,
-  inspeccionExpertoParaValidacionUso: { equipoUsado: true, equipoNuevoAntiguedadMayorMeses: 12 },
-  manual: { coberturaMinimaPorcentaje: 100 },
-  automatizado: { coberturaMinimaAnualPorcentaje: 20, cicloCompletoMeses: 60 },
-  riesgoAmbar: { plazoActuacionSemanas: 4, recalificarRojoSiNoReparado: true },
-  riesgoRojo: { descargarYAislarInmediatamente: true }
-});
+ ]);
 
 export function validarRegistroExpediente(registro, { espacioId, proyectoIds, documentoIds } = {}) {
   if (!registro || typeof registro !== 'object' || Array.isArray(registro)) throw new Error('El registro de expediente debe ser un objeto.');

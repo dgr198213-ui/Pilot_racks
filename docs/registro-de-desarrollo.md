@@ -230,3 +230,31 @@
 - Se incorpora una comprobación en `test/reportes.mjs` para detectar la ausencia de esa dependencia.
 - Se añade `favicon.svg`, se enlaza desde `index.html` y se incorpora a la caché PWA con `pilot-racks-shell-v10`.
 - Se actualiza el estado y la versión de las notas operativas para reflejar el paquete actual 1.1.0 y evitar referencias obsoletas a la entrega anterior.
+
+
+## 2027-01-01 — Reorientación a validación integral y planos
+
+- Se crea la rama de trabajo `feat/validacion-integral-planos-certificado` desde `main`; no se modifica `main`, no se hace merge ni despliegue.
+- Se fija el alcance rector en `README.md`: expediente único, validaciones documental/estática/montaje/componentes/cargas/uso, informe consolidado, certificado conjunto y planos por estantería.
+- Se excluye expresamente el desarrollo de inspecciones. El informe de IT es únicamente un documento externo que se comprueba cuando resulta exigible.
+- Se contrastan las referencias de los PDF aportados: UNE 58014:2025 §8.3, §8.4, Anexo A y Anexo B.1/B.2; UNE-EN 15629:2009 §8.1 y Anexo B(a); UNE-EN 15512:2021+A1:2024, figuras de vistas lateral y planta.
+- Se añade `certificacion/validaciones-consolidadas.mjs`: contratos de seis validaciones, determinación de exigencia documental de IT para equipos usados o nuevos con más de un año, y agregación que solo prepara el expediente para aprobación profesional; no habilita emisión automática.
+- Se añade `test/validaciones-consolidadas.mjs` con casos de antigüedad, IT externa, estados, bloqueos y justificación de no aplicabilidad.
+- Se añade `certificacion/planos-estanteria.mjs`: primera generación paramétrica de vistas SVG de planta, alzado y perfil a partir de anchuras de vanos, profundidad, altura y cotas de niveles explícitas. No inventa secciones, arriostramientos, uniones ni capacidades.
+- Se añade `test/planos-estanteria.mjs` con casos de dimensiones, vistas y validación de entradas.
+- Se amplía `npm test` para incluir ambas suites.
+- **Pendiente de integración:** los nuevos contratos/generadores aún no están conectados a los formularios, persistencia IndexedDB ni al informe HTML existente. El selector y plantillas heredados todavía contienen el flujo de inspección y deben retirarse/refactorizarse. Los SVG son una primera representación geométrica y todavía no son planos constructivos completos ni PDF normalizados.
+- **Verificación:** no se pudo ejecutar Node/npm ni consultar CI desde el entorno actual porque el contenedor no pudo resolver GitHub para clonar el repositorio. Los archivos se escribieron en la rama remota mediante GitHub; no se afirma que las pruebas hayan pasado.
+
+
+## 12. Planta general de implantación y verificación CI (2027-01-01)
+
+- Se amplía la geometría por estantería con coordenadas X/Y, orientación 0/90/180/270° y dimensiones interiores comunes de nave.
+- Se incorpora `generarPlanoGeneralInstalacion`: genera una planta general SVG con la envolvente de la nave y la posición/orientación de las estanterías. Comprueba límites de nave, coherencia de dimensiones y solapes entre estanterías.
+- El informe consolidado incorpora la planta general además de las tres vistas por estantería.
+- Se actualiza el service worker PWA (shell v11) para precargar los nuevos módulos y dejar de precargar la antigua interfaz de hallazgos.
+- La restauración de copias locales acepta formato 9 y restaura geometrías, validaciones y contexto IT; se valida la integridad de las referencias y de la geometría antes de importar.
+- Se endurecen las reglas: una validación declarada CONFORME requiere alcance, criterios y resultado; una NO_CONFORME requiere resultado; NO_APLICABLE exige justificación. La IT exigible bloquea el estado preparado si no hay documento identificado con fecha/alcance y revisión documental profesional conforme.
+- **CI verificado:** GitHub Actions, ejecución `53206588096`, commit `86da2e28270bd38e828552f78a0eeeff78b81aef`: sintaxis de módulos, `npm test` y `npm run verify` completados correctamente.
+- **Estado del PR:** PR #3 en borrador, abierto y sin merge. `main` no se ha modificado ni desplegado.
+- **Limitaciones no resueltas:** la planta general todavía no representa obstáculos, pasillos, anchuras/holguras, equipos de manutención ni zonas de seguridad exigidas en la especificación de la instalación (UNE-EN 15629:2009 §8.1 y Anexo B(a)). Debe añadirse ese modelo antes de considerar completo el plano general. Las vistas de estantería siguen siendo esquemáticas y no muestran perfiles reales, uniones, arriostramientos, placas base, anclajes, protecciones ni componentes específicos. Tampoco se han implementado los cálculos estructurales completos ni toda la matriz normativa por familia de sistema.

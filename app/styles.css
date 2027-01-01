@@ -2,3 +2,5 @@
 .miniatura-croquis{display:block;width:100%;max-width:520px;max-height:300px;object-fit:contain;object-position:left center;background:#f3f6fa;border:1px solid #dce4ef;border-radius:7px;margin:2px 0 8px}
 
 .rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:600px){.rejilla{grid-template-columns:1fr}}
+
+.vista-plano{width:100%;overflow:auto;background:#fff;border:1px solid #dce4ef;border-radius:8px;padding:8px;margin:12px 0}.vista-plano svg{display:block;width:100%;min-width:320px;height:auto;max-height:520px}.plano{break-inside:avoid}.formulario select[multiple]{min-height:110px}
