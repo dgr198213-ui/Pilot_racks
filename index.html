@@ -104,12 +104,11 @@
       </div>
       <section class="panel">
         <h2>Expediente técnico y validación</h2>
-        <p>Registra los documentos del expediente y crea borradores estructurados de los siete documentos modelo. El inventario indica si un archivo está incorporado en esta biblioteca local; no declara que sea suficiente, vigente o conforme. La decisión y firma corresponden a la persona competente.</p>
+        <p>Registra los documentos del expediente y reúne evidencias para el expediente único. El inventario indica si un archivo está incorporado en esta biblioteca local; no declara que sea suficiente, vigente o conforme. La decisión y firma corresponden a la persona competente.</p>
         <h3>Control de documentación del proyecto</h3>
         <div id="checklistExpediente" class="lista"></div>
-        <h3>Registrar documentación del expediente técnico</h3>
-        <form id="formRegistroExpediente" class="formulario">
-          <label>Proyecto<select id="proyectoExpediente" required></select></label>
+        <label>Proyecto del expediente<select id="proyectoExpediente" required></select></label>
+        <form id="formRegistroExpediente" class="formulario" hidden>
           <label>Plantilla<select id="tipoRegistroExpediente" required>
             <option value="CERTIFICADO_VALIDACION_USO">Certificado de validación para su uso</option>
             <option value="ANEXO_CUALIFICACION_EXPERTO">Anexo de cualificación del experto</option>
@@ -125,7 +124,7 @@
           <div id="camposPlantillaExpediente" class="formulario"></div>
           <button type="submit">Guardar registro en el expediente local</button>
         </form>
-        <h3>Registros del expediente técnico</h3><div id="registrosExpediente" class="lista"></div>
+        <div id="registrosExpediente" hidden></div>
         <p class="nota">Las plantillas son ayudas de cumplimentación basadas en las referencias normativas indicadas; no reproducen íntegramente las normas ni garantizan por sí solas su cumplimiento. No se genera una firma ni se acredita la cualificación automáticamente.</p>
       </section>
       <section class="panel">
