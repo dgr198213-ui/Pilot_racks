@@ -237,6 +237,7 @@ export async function iniciarAlmacenLocal() {
       for (const documentoId of documentoIds) {
         const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
         if (!documento || documento.espacioId !== espacioId) throw new Error('Uno de los documentos asociados no pertenece al espacio activo.');
+        if (documento.proyectoId && documento.proyectoId !== proyectoId) throw new Error('Un documento vinculado a otro proyecto no se puede asociar a este expediente; utiliza documentos compartidos o del mismo proyecto.');
       }
       const registro = {
         id: id(), espacioId, proyectoId, tipo: String(datos.tipo || '').trim(),
