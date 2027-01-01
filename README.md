@@ -317,3 +317,10 @@ Los criterios codificados incluyen inspección al menos cada 12 meses; cobertura
 Se añade un generador de informes a partir de los registros guardados en el expediente. El usuario selecciona el registro y abre una vista HTML preparada para imprimir o guardar como PDF desde el navegador. El contenido incluye los campos cumplimentados, datos del espacio y proyecto, componentes de ese proyecto, documentos relacionados y croquis con referencias, observaciones y huellas SHA-256. Las imágenes compatibles se incorporan como vista visual; los originales no se alteran.
 
 La salida conserva el estado declarado del registro y advierte que no autentica al firmante, no aplica firma electrónica ni convierte el documento en una certificación. No existe todavía una plantilla PDF normalizada ni exportación Word editable.
+
+
+## Hallazgos de inspección vinculados (v1.1.0)
+
+Se incorpora un registro estructurado de hallazgos de inspección: observaciones, daños, desviaciones y asuntos pendientes de evaluación. Cada hallazgo se vincula a un proyecto y puede relacionarse con un componente y varios croquis/fotografías del mismo proyecto. Se guardan descripción, ubicación, clasificación y estado declarados, medidas inmediatas, acción correctora, responsable, fechas y justificación/cierre. La clasificación no es automática y sigue siendo responsabilidad del profesional.
+
+IndexedDB migra a versión 5 y las copias locales pasan al formato 7. La importación mantiene compatibilidad con los formatos 1–6 y valida las asociaciones. Los informes imprimibles incorporan los hallazgos del proyecto seleccionado.
