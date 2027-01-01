@@ -1,30 +1,199 @@
-# Pilot Racks — motor de verificación técnica
+# Pilot Racks
 
-Repositorio de desarrollo del motor determinista y trazable para la evaluación técnica de instalaciones de almacenamiento industrial.
+## Documento rector del proyecto
 
-## Principios
+Este README es la memoria operativa persistente del repositorio. Antes de modificar código, una persona o agente que retome el trabajo debe leer este documento, `docs/arquitectura.md` y `docs/registro-de-desarrollo.md`, inspeccionar el estado real de la rama y actualizar el registro al terminar cada incremento.
 
-- La IA puede asistir en la extracción documental, pero nunca valida ni decide por sí sola.
-- Solo evidencias vigentes y validadas o cálculos deterministas reproducibles pueden alimentar resultados vinculantes.
-- Los estados de evaluación son `CONFORME`, `NO_CONFORME`, `SIN_EVIDENCIA` y `REQUIERE_JUSTIFICACION_INGENIERO`.
-- No se emiten dictámenes certificables mientras existan verificaciones bloqueantes o evidencias pendientes.
-- Las capacidades no se extrapolan entre fabricantes ni referencias.
+**Objetivo:** desarrollar un motor determinista, reproducible y trazable para evaluar técnicamente instalaciones de almacenamiento industrial, con soporte monomarca y multimarca. El sistema debe distinguir con rigor entre datos disponibles, evidencias validadas, resultados calculados, hipótesis y asuntos pendientes.
 
-## Estado actual — v0.3.0 experimental
+**No es el objetivo** crear un lector de catálogos que emita un OK automático, ni una herramienta que certifique por el mero hecho de ejecutar cálculos. La aplicación no debe emitir dictámenes certificables hasta que estén implementadas y justificadas todas las verificaciones aplicables y exista un proceso de aprobación competente.
 
-Se ha incorporado el primer núcleo mecánico: viga biapoyada sometida a carga uniformemente distribuida, con cálculo de momento máximo, reacción de apoyo y utilización respecto a una resistencia aportada.
+## 1. Principios no negociables
 
-El resultado nunca se declara `CONFORME` ni permite emitir un dictamen. Incluso con utilización <= 1 permanece en `REQUIERE_JUSTIFICACION_INGENIERO`, porque todavía no se verifican flecha, estabilidad lateral, uniones, interacción de esfuerzos ni aplicabilidad de la resistencia.
+1. **Determinismo:** mismas entradas, versiones de reglas y evidencias deben producir los mismos resultados.
+2. **Trazabilidad:** cada dato técnico debe enlazar con fabricante, referencia, documento, revisión, página/ubicación cuando proceda, vigencia, huella SHA-256 y responsable de validación.
+3. **Validación humana:** la IA puede ayudar a localizar o extraer datos, pero sus propuestas son borradores. Nunca valida evidencias, compatibilidades ni resultados.
+4. **No inferencia:** no completar huecos con conocimiento general, no extrapolar capacidades entre referencias y no asumir compatibilidad entre fabricantes.
+5. **Estados cerrados:** usar exclusivamente `CONFORME`, `NO_CONFORME`, `SIN_EVIDENCIA` y `REQUIERE_JUSTIFICACION_INGENIERO` para los resultados técnicos.
+6. **Bloqueo seguro:** evidencia ausente, obsoleta, no validada o fuera de ámbito no puede alimentar una conclusión favorable.
+7. **Reproducibilidad:** registrar versión del motor, reglas, datos de entrada y huella del resultado; los cambios en fórmulas o tablas requieren pruebas de regresión.
+8. **Separación de responsabilidades:** una extracción documental, una comprobación aislada y un dictamen técnico son niveles distintos. No presentarlos como equivalentes.
+9. **Preservación:** conservar intactos los archivos fuente aportados. Las adaptaciones se realizan en archivos nuevos o módulos separados y se documentan.
+10. **Seguridad documental:** este repositorio es público actualmente. No subir normas completas, catálogos, tablas propietarias, informes de clientes ni documentación técnica protegida sin revisar antes derechos, permisos y exposición.
 
-## Desarrollo
+## 2. Alcance funcional previsto
 
-Requiere Node.js 18 o superior.
+### 2.1 Evidencias y documentación
 
-```bash
-npm test
-npm run verify
-```
+- Registro de documentos de fabricante: catálogo, ficha, memoria, tabla de cargas, instrucciones de montaje y documentación de uniones/anclajes.
+- Identificación por fabricante, referencia, familia, documento, edición/revisión y fecha.
+- Estados documentales diferenciados: borrador, pendiente de validación, vigente validado, obsoleto o rechazado.
+- Almacenamiento de SHA-256, origen, fecha de incorporación, responsable, validación y observaciones.
+- Control de vigencia y sustitución: una versión nueva no debe borrar el historial ni actualizar silenciosamente instalaciones anteriores.
+- La extracción asistida por IA solo genera propuestas pendientes de revisión.
 
-## Límites
+### 2.2 Configuración de instalación
 
-Este software no constituye por sí mismo una acreditación, certificación ni validación normativa. Cada criterio técnico debe tener ámbito, fuente, versión y aprobación documentados. El motor heredado de trazado y la capa completa de evidencias aún deben integrarse en este repositorio.
+- Definición de geometría, distribución, niveles, módulos, calles, pasillos, obstáculos y condiciones del edificio.
+- Definición de cargas, unidades, hipótesis, equipos de manutención y condiciones de operación.
+- Asignación por componente y ubicación de fabricante y referencia exacta; no basta con asignar una marca global a toda la instalación.
+- Registro de suelo/losa, placas base, anclajes y condiciones de apoyo cuando existan datos suficientes.
+
+### 2.3 Motor técnico
+
+- Cálculos mecánicos reproducibles con unidades explícitas y validación de entradas.
+- Verificaciones de geometría, holguras, deformaciones, resistencia, estabilidad, uniones, anclajes y transmisión de acciones al suelo, según el alcance efectivamente implementado.
+- Cada regla debe declarar fórmula/método, unidades, supuestos, límites de aplicación, fuente y versión.
+- Una comprobación no implementada debe quedar identificada como pendiente o `SIN_EVIDENCIA`; nunca se presume superada.
+
+### 2.4 Multimarca
+
+- Mantener separadas las bases de datos y evidencias de cada fabricante.
+- No combinar ni promediar capacidades de componentes de marcas distintas.
+- Las interfaces entre fabricantes requieren evidencia explícita de compatibilidad y justificación técnica.
+- Una interfaz cruzada sin evidencia comienza en `REQUIERE_JUSTIFICACION_INGENIERO`; si existe contradicción demostrada, puede resultar `NO_CONFORME`.
+- El conjunto queda limitado por el componente o unión más restrictivo, siempre que el método de cálculo y la compatibilidad estén demostrados.
+
+### 2.5 Informe y gobernanza
+
+- Identificador único, emisor, instalación/cliente, fecha, alcance y versión del software.
+- Inventario de componentes y evidencias utilizadas, con versiones y huellas.
+- Resultados por regla, entradas, unidades, hipótesis, bloqueos y justificaciones.
+- Identificación de quien revisa/aprueba y registro de cambios.
+- No habilitar emisión certificable mientras existan verificaciones aplicables sin resolver o evidencias bloqueantes.
+
+## 3. Marcos técnicos y normativos de referencia
+
+El proyecto contempla como marcos de trabajo, según su ámbito y aplicabilidad, UNE-EN ISO/IEC 17020:2012, UNE-EN 15629:2009, UNE-EN 15512, UNE-EN 15620, EN 10025, FEM 10.2.06, ISO 9001, ISO 14001, ISO 45001 y UNE-EN 1090. La mera mención de una norma no significa que el software implemente sus requisitos ni que una salida esté validada conforme a ella.
+
+El usuario ha aportado al contexto del proyecto los documentos UNE 58014:2025, UNE 58018:2022, UNE 58013:2016, UNE-EN 15512:2021+A1:2024 y UNE-EN 15629:2009. Sus requisitos concretos deben consultarse en los documentos originales cuando se implemente una regla; no inventar cláusulas, valores ni criterios por memoria. No copiar los PDF al repositorio público.
+
+Los valores de ejemplo mencionados en conversaciones (por ejemplo L/200, L/150, H/200, túneles peatonales de 2,1 m o altura de carretilla +250 mm) no son reglas universales. Solo podrán convertirse en reglas parametrizadas cuando se documente la fuente, el contexto, el sistema y la condición de aplicación.
+
+Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equivalen a acreditación del software, de la empresa ni de sus informes.
+
+## 4. Estado real del repositorio
+
+- Repositorio: `dgr198213-ui/Pilot_racks`.
+- Rama de trabajo: `main`.
+- Visibilidad comprobada: pública. No cambiarla sin autorización expresa.
+- Versión declarada en `package.json`: `0.3.0`.
+- Entorno: Node.js 18 o superior; no hay dependencias externas declaradas.
+- No existe despliegue de aplicación confirmado.
+- No se ha configurado ni verificado GitHub Actions en runner remoto.
+- Las pruebas ejecutadas hasta ahora fueron locales, reproduciendo el contenido del repositorio; no describirlas como CI remoto.
+
+### Implementado
+
+- `certificacion/estados.js`: estados técnicos cerrados.
+- `certificacion/estructuras.js`: función experimental `comprobarVigaBiapoyadaUDL` para viga biapoyada con carga uniformemente distribuida.
+- `certificacion/cli.js`: entrada CLI para el escenario demo.
+- `escenarios/demo.json`: escenario de demostración.
+- `test/run.js`: comprobaciones iniciales del núcleo y de sus bloqueos.
+- `docs/arquitectura.md`: arquitectura y límites actuales.
+- `docs/registro-de-desarrollo.md`: registro cronológico de cambios.
+
+### Límite del cálculo existente
+
+El módulo de viga calcula `Mmax = q·L²/8`, `R = q·L/2` y la utilización frente a una resistencia aportada. Si no hay evidencia identificada y validada devuelve `SIN_EVIDENCIA`. Si la utilización supera 1 devuelve `NO_CONFORME` para el modelo introducido. Si no supera 1 devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, nunca `CONFORME`, y mantiene `vinculante=false`.
+
+Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre flecha, pandeo lateral, estabilidad global, uniones, interacción de esfuerzos, imperfecciones, combinaciones, factores parciales, placas base, anclajes o suelo. La resistencia es un dato de entrada cuya evidencia debe validarse mediante la futura capa documental.
+
+### Prueba conocida
+
+Comando: `npm test`.
+
+Resultado local registrado: `OK: estados y núcleo mecánico UDL (5 comprobaciones).` El test debe volver a ejecutarse después de cada cambio. No se debe afirmar que la rama está protegida o que CI ha pasado sin comprobarlo en GitHub.
+
+## 5. Material heredado pendiente de integrar
+
+Se dispone de un paquete fuente `verificador_motor.zip` que fue analizado localmente. Contenía:
+
+- `verificador/trazado.js`: motor determinista de distribución/maquetación de estantería selectiva sobre rejilla de 50 mm, con filas simples/dobles, chimeneas, pilares y pasillos; incluye comprobación independiente y fuerza bruta de referencia.
+- `verificador/verificar.js`: verificaciones legacy R-01 a R-07. No se consideran certificables ni normativamente validadas.
+- `verificador/catalogo.js`: consultas a catálogos por fabricante.
+- `verificador/autotest.js`: escenarios, comparaciones de fuerza bruta y pruebas de determinismo.
+- Escenarios históricos de nave y catálogos de Kimer, Record, SP 80-115 y Esnova, además de scripts auxiliares.
+
+Resultados de pruebas del paquete original registrados en el análisis previo: 6/6 escenarios, 60/60 comparaciones con fuerza bruta y 100/100 pruebas de determinismo. Estos resultados pertenecen al paquete original, no a la rama actual de `Pilot_racks`.
+
+Decisiones de integración:
+
+- Portar primero el motor de trazado y sus pruebas, conservando el algoritmo y comparando salidas con la versión fuente.
+- Mantener las reglas legacy aisladas y etiquetadas como no validadas; no migrarlas como reglas normativas por defecto.
+- No importar automáticamente catálogos ni convertir sus datos en evidencias aprobadas.
+- No subir documentos de fabricante ni catálogos potencialmente protegidos al repositorio público.
+- Corregir el riesgo de que una instalación sin componentes obligatorios pueda obtener un estado favorable: la ausencia de elementos requeridos debe bloquear la evaluación.
+
+También existe una adaptación local previa `verificador_adaptado_v0.2.0.zip` con una propuesta inicial de registro de evidencias, estados, multimarca, CLI y pruebas. No asumir que está integrada en GitHub. Revisar y portar sus módulos de forma selectiva, verificando el código real antes de reutilizarlo.
+
+## 6. Hoja de ruta priorizada
+
+### Fase A — Consolidar el núcleo existente
+
+1. Inspeccionar rama, archivos y commits actuales antes de cada intervención.
+2. Añadir pruebas de validación de entradas, unidades, límites y casos extremos al módulo mecánico.
+3. Corregir el tratamiento de instalaciones vacías y componentes obligatorios.
+4. Definir contratos de datos comunes para componente, evidencia, regla, entrada y resultado.
+
+### Fase B — Evidencias versionadas
+
+1. Implementar registro de evidencias con identificador estable, fabricante, referencia, documento, revisión, fecha, SHA-256 y estado.
+2. Implementar validación humana explícita y control de vigencia.
+3. Crear una única función de política que determine si una evidencia puede usarse; por defecto, denegar.
+4. Añadir pruebas para borrador, pendiente, validada, obsoleta, hash incorrecto, referencia no coincidente y sustitución de versión.
+5. Mantener documentos fuente fuera del repositorio público; almacenar referencias seguras y metadatos no sensibles.
+
+### Fase C — Trazado y configuración
+
+1. Integrar `trazado.js` conservando el original y sus pruebas.
+2. Modelar instalación y asignación de componentes por tramo/nivel/ubicación.
+3. Separar geometría de distribución de las verificaciones estructurales.
+4. Comprobar que escenarios sin datos obligatorios nunca generan `CONFORME`.
+
+### Fase D — Verificaciones estructurales
+
+Implementar de forma incremental y con pruebas independientes: largueros; bastidores y montantes; diagonales; uniones; estabilidad; placas base; anclajes; suelo/losa; acciones y combinaciones. Cada cálculo debe indicar explícitamente qué queda fuera.
+
+### Fase E — Multimarca y dictamen
+
+1. Modelar interfaces entre componentes y fabricantes.
+2. Exigir evidencia específica para compatibilidad y capacidad de unión.
+3. Resolver estados por regla y agregarlos sin ocultar bloqueos.
+4. Añadir auditoría, control de cambios e informes reproducibles.
+5. Mantener deshabilitada la emisión certificable hasta completar y revisar el alcance de validación.
+
+## 7. Protocolo obligatorio para continuar el trabajo
+
+Al retomar el proyecto:
+
+1. Leer este README, `docs/arquitectura.md` y `docs/registro-de-desarrollo.md`.
+2. Consultar el estado real de `main`, los commits recientes y los archivos relevantes. No confiar solo en resúmenes de conversación.
+3. Identificar qué está implementado, qué está probado y qué es únicamente una propuesta.
+4. Elegir el siguiente incremento pequeño de la hoja de ruta; no abrir módulos paralelos sin necesidad.
+5. Escribir o ampliar pruebas antes de considerar terminado el cambio.
+6. Ejecutar `npm test` y `npm run verify`; ejecutar además lint, typecheck o build si se incorporan esos scripts.
+7. Revisar el diff y confirmar que no se han añadido documentos protegidos, datos de clientes, secretos ni valores técnicos sin procedencia.
+8. Actualizar este README solo cuando cambie el estado, la arquitectura, las decisiones o la hoja de ruta; añadir el detalle cronológico en `docs/registro-de-desarrollo.md`.
+9. Informar con precisión: archivos cambiados, commit, pruebas ejecutadas y resultado, limitaciones y siguiente paso.
+10. No afirmar despliegue, CI, conformidad normativa o certificación si no se han verificado expresamente.
+
+## 8. Criterio de aceptación de cada incremento
+
+Un cambio solo se considera terminado cuando:
+
+- Tiene alcance definido y no introduce reglas universales sin fuente.
+- Sus entradas, unidades, supuestos y salidas están documentados.
+- Dispone de pruebas reproducibles, incluidos casos negativos y de bloqueo.
+- Respeta el modelo de evidencias y no eleva datos pendientes a validados.
+- No infiere compatibilidad multimarca.
+- Conserva trazabilidad suficiente para reproducir el resultado.
+- El registro de desarrollo refleja el cambio y sus limitaciones.
+
+## 9. Próximo paso recomendado
+
+El siguiente incremento debe ser la **capa mínima de evidencias versionadas y validación de uso**, con pruebas que demuestren que únicamente una evidencia vigente, coincidente con fabricante/referencia y aprobada por una persona puede alimentar un cálculo. En paralelo, corregir el bloqueo de instalaciones vacías. Después integrar el motor de trazado heredado sin modificar su fuente original.
+
+---
+
+Documento de continuidad del proyecto. Mantenerlo sincronizado con el código real; ante cualquier discrepancia, prevalece el estado verificable del repositorio y debe corregirse este documento.
