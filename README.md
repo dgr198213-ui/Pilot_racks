@@ -105,7 +105,7 @@ Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre f
 
 ### Pruebas y CI
 
-Comandos: `npm test` y `npm run verify`. La suite cubre estados, núcleo mecánico, inventario obligatorio, vigencia, coincidencia de fabricante/referencia y hash documental. El workflow `.github/workflows/tests.yml` ejecuta ambos comandos en GitHub Actions. El resultado debe verificarse para el último commit; no asumir que un run anterior cubre cambios posteriores.
+Comandos: `npm test` y `npm run verify`. La suite cubre estados, núcleo mecánico, inventario obligatorio, estructura/IDs de registro, vigencia, coincidencia de fabricante/referencia y hash documental (29 aserciones). El workflow `.github/workflows/tests.yml` ejecuta ambos comandos en GitHub Actions. El resultado debe verificarse para el último commit; no asumir que un run anterior cubre cambios posteriores.
 
 ## 5. Material heredado pendiente de integrar
 
@@ -169,7 +169,9 @@ Implementar de forma incremental y con pruebas independientes: largueros; bastid
 
 El registro `evidencias/registro.json` está vacío de forma intencionada. Cada evidencia futura debe contener fabricante y referencia exactos, documento y revisión, SHA-256, estado, aprobación humana y fechas de vigencia. `evaluarUsoEvidencia` deniega el uso salvo que el registro sea estructuralmente válido, esté en `VIGENTE_VALIDADA`, tenga validación `APROBADA` con responsable y fecha, coincida exactamente con fabricante/referencia y esté vigente en la fecha evaluada. Una aprobación posterior a la fecha de evaluación también bloquea el uso.
 
-La función SHA-256 solo compara los bytes que se le entregan con la huella registrada; no prueba autenticidad, autoría ni validez técnica. El núcleo mecánico exige que esa comparación se ejecute antes de utilizar la evidencia. Todavía no existe almacenamiento documental ni flujo de carga/validación desde interfaz.
+La función SHA-256 solo compara los bytes que se le entregan con la huella registrada; no prueba autenticidad, autoría ni validez técnica. El núcleo mecánico exige que esa comparación se ejecute antes de utilizar la evidencia. `validarRegistroEvidencias` rechaza IDs duplicados y registros mal formados.
+
+**Límite de confianza:** el prototipo comprueba que el registro declara una aprobación y un responsable, pero todavía no autentica al aprobador ni protege el registro frente a cambios no autorizados. No usarlo como flujo real de aprobación hasta incorporar autenticación, permisos, persistencia protegida y auditoría. Todavía no existe almacenamiento documental ni interfaz de carga/validación.
 
 `comprobarComponentesObligatorios` impide que una instalación vacía o con componentes requeridos ausentes avance como conforme. Incluso con todos los componentes presentes, devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, porque el inventario no sustituye las verificaciones estructurales.
 
