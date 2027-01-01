@@ -19,7 +19,8 @@ Este README es la memoria operativa persistente del repositorio. Antes de modifi
 7. **Reproducibilidad:** registrar versión del motor, reglas, datos de entrada y huella del resultado; los cambios en fórmulas o tablas requieren pruebas de regresión.
 8. **Separación de responsabilidades:** una extracción documental, una comprobación aislada y un dictamen técnico son niveles distintos. No presentarlos como equivalentes.
 9. **Preservación:** conservar intactos los archivos fuente aportados. Las adaptaciones se realizan en archivos nuevos o módulos separados y se documentan.
-10. **Seguridad documental:** este repositorio es público actualmente. No subir normas completas, catálogos, tablas propietarias, informes de clientes ni documentación técnica protegida sin revisar antes derechos, permisos y exposición.
+10. **Seguridad documental:** este repositorio es público temporalmente para facilitar la visualización y publicación mediante GitHub Pages. El usuario prevé cambiarlo a privado más adelante; no cambiar la visibilidad sin autorización expresa. En ningún caso se deben subir aquí materiales propietarios de fabricantes, normas completas, manuales, tablas de cálculo, capacidades, informes de clientes ni documentación técnica protegida. Que el repositorio pase a privado no concede derechos de reproducción o redistribución.
+11. **Producto independiente y multiusuario:** el objetivo es que un ingeniero independiente pueda utilizar su propio espacio de trabajo, aportar sus propios manuales, tablas de cálculo y evidencias, configurar una instalación y obtener resultados e informes técnicos trazables. Los datos y documentos de cada usuario deben quedar aislados y bajo sus permisos; el proyecto no debe distribuir bibliotecas propietarias de fabricantes.
 
 ## 2. Alcance funcional previsto
 
@@ -61,6 +62,30 @@ Este README es la memoria operativa persistente del repositorio. Antes de modifi
 - Resultados por regla, entradas, unidades, hipótesis, bloqueos y justificaciones.
 - Identificación de quien revisa/aprueba y registro de cambios.
 - No habilitar emisión certificable mientras existan verificaciones aplicables sin resolver o evidencias bloqueantes.
+
+### 2.6 Producto para ingenieros independientes
+
+El producto final no debe depender de una biblioteca de fabricante precargada ni de que el titular de la aplicación suministre los datos técnicos. Cada ingeniero debe poder:
+
+- Crear y gestionar su espacio de trabajo y sus proyectos/instalaciones.
+- Incorporar sus propios manuales, tablas de cálculo, fichas, informes de ensayo y demás evidencias para las que tenga derecho de uso.
+- Registrar sus propias hojas o métodos de cálculo, con versión, unidades, hipótesis, ámbito de aplicación, autoría y pruebas de validación.
+- Introducir la geometría, cargas, condiciones de uso, equipos de manutención y configuración real de la instalación.
+- Definir el inventario de piezas/componentes que forman cada instalación y asignar a cada uno su fabricante, referencia y evidencia, sin que la aplicación aporte ni redistribuya el material propietario.
+- Ejecutar las comprobaciones aplicables y generar un informe o certificado técnico con resultados, límites, evidencias, versiones y trazabilidad.
+
+La aplicación debe distinguir entre una plantilla genérica de componentes (por ejemplo, bastidor, montante, larguero, diagonal, unión, placa base, anclaje, protección, accesorio y elemento de seguridad) y los datos técnicos concretos de cada fabricante. Las plantillas genéricas describen qué elementos puede contener una instalación; no asignan dimensiones, resistencias, capacidades ni compatibilidades.
+
+### 2.7 Identidad profesional, revisión y firma
+
+El informe final debe permitir identificar al profesional responsable con los datos que correspondan a su actividad: nombre, organización o condición de independiente, datos profesionales/de contacto, identificación profesional cuando proceda, alcance de intervención, fecha y declaración de responsabilidad. Los campos obligatorios deberán configurarse según el tipo de informe y los requisitos aplicables; no inventar números de colegiación, acreditaciones ni habilitaciones.
+
+Se contemplan dos vías de firma, claramente diferenciadas:
+
+1. **Firma electrónica:** integración con un proveedor o mecanismo de firma que permita verificar la identidad, integridad, sello de tiempo y estado de la firma según el nivel de servicio elegido.
+2. **Firma manuscrita:** apartado de firma dibujada a mano o imagen de firma, asociado al nombre y datos del profesional, fecha y versión exacta del documento firmado.
+
+Una firma dibujada o una imagen insertada no debe etiquetarse como firma electrónica cualificada ni presentarse automáticamente como equivalente legal. La aplicación debe conservar el documento firmado, su huella, la versión previa a la firma, el método utilizado y el resultado de verificación disponible. La validez y suficiencia de cada modalidad dependerán del contexto y de los requisitos legales/contractuales aplicables.
 
 ## 3. Marcos técnicos y normativos de referencia
 
@@ -157,13 +182,15 @@ También existe una adaptación local previa `verificador_adaptado_v0.2.0.zip` c
 
 Implementar de forma incremental y con pruebas independientes: largueros; bastidores y montantes; diagonales; uniones; estabilidad; placas base; anclajes; suelo/losa; acciones y combinaciones. Cada cálculo debe indicar explícitamente qué queda fuera.
 
-### Fase E — Multimarca y dictamen
+### Fase E — Multimarca, producto multiusuario y dictamen
 
 1. Modelar interfaces entre componentes y fabricantes.
 2. Exigir evidencia específica para compatibilidad y capacidad de unión.
 3. Resolver estados por regla y agregarlos sin ocultar bloqueos.
 4. Añadir auditoría, control de cambios e informes reproducibles.
 5. Mantener deshabilitada la emisión certificable hasta completar y revisar el alcance de validación.
+6. Diseñar espacios de trabajo y proyectos aislados por usuario/organización, control de acceso, almacenamiento privado y exportación controlada de datos.
+7. Incorporar perfil profesional del firmante, flujo de revisión y dos modalidades separadas: firma manuscrita/digitalizada y firma electrónica verificable.
 
 ## 7. Política implementada de evidencias
 
@@ -204,7 +231,7 @@ Un cambio solo se considera terminado cuando:
 
 ## 10. Próximo paso recomendado
 
-El siguiente incremento debe conectar el registro de evidencias con el núcleo de cálculo mediante identificadores de evidencia (sin confiar en un booleano `evidencia_validada` aportado por el escenario), definir persistencia segura de documentos y validación humana auditada, y añadir pruebas de integración. Después integrar el motor de trazado heredado sin modificar su fuente original.
+El siguiente incremento debe conectar el registro de evidencias con el núcleo de cálculo mediante identificadores de evidencia (sin confiar en un booleano `evidencia_validada` aportado por el escenario), definir persistencia segura de documentos y validación humana auditada, y añadir pruebas de integración. Después integrar el motor de trazado heredado sin modificar su fuente original. La arquitectura de producto debe evolucionar hacia espacios de trabajo independientes, carga de documentación propia por cada ingeniero y generación de informes con firma manuscrita o electrónica, sin incorporar bibliotecas propietarias de fabricantes.
 
 ---
 
