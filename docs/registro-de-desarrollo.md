@@ -66,3 +66,16 @@
 - El producto objetivo es una herramienta para ingenieros independientes: cada profesional incorpora documentación, tablas/métodos de cálculo y evidencias propias, configura sus instalaciones y genera informes/certificados trazables.
 - Se añade a la hoja de ruta aislamiento de espacios de trabajo, privacidad y permisos por usuario/organización.
 - Se documentan dos modalidades de firma diferenciadas: firma manuscrita/digitalizada y firma electrónica verificable. No se equipara una imagen de firma con una firma electrónica cualificada ni se presume validez legal automática.
+
+## 2027-01-01 — Decisión local-first e inicio de interfaz
+
+- Decisión arquitectónica rectora: toda la información de cada usuario se almacena en su propio ordenador/dispositivo. Se descarta backend de datos, base de datos central, almacenamiento documental remoto, cuentas obligatorias y sincronización en nube.
+- GitHub Pages se limita a distribuir archivos estáticos y actualizaciones. No se cambiará la visibilidad pública actual sin autorización.
+- Se crea la primera interfaz web: `index.html`, `app/app.js` y `app/styles.css`.
+- Se incorpora `app/local/almacen-local.js` con IndexedDB para espacios de trabajo, proyectos, documentos binarios y eventos de auditoría.
+- La carga documental calcula SHA-256 y etiqueta cada documento `PENDIENTE_VALIDACION`; no se produce aprobación automática.
+- Se incorpora exportación de copia JSON con contenido documental en base64 e importación local. La importación verifica la huella SHA-256 de cada documento y la pertenencia de los registros al espacio antes de persistirlos.
+- Se añaden `manifest.webmanifest` y `sw.js` para PWA y caché de shell estático. El service worker solo cachea recursos del mismo origen; no se transmiten documentos.
+- Se añade `certificacion/contratos-locales.js` para validar contratos de espacio, proyecto, documento y copia, con pruebas automatizadas.
+- Limitación: IndexedDB pertenece al perfil/origen del navegador; no es una carpeta visible del sistema de archivos. La persistencia ampliada depende del navegador y puede no concederse. El usuario debe exportar copias periódicas fuera del dispositivo.
+- Pendiente: verificar importación en navegador real, añadir manejo de cuotas/errores, validar los metadatos de copia antes de importar, conectar archivos locales con el registro de evidencias y añadir gestión de métodos de cálculo y resultados. No habilitar emisión certificable.
