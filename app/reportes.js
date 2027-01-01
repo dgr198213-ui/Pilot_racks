@@ -75,7 +75,7 @@ export function renderizarInformeHtml({ espacio, proyecto, registro, documentos 
   <section><h2>Contenido del registro</h2><table>${filasDatos(registro.datos)}</table></section>
   ${htmlComponentes}
   ${htmlAdjuntos}
-  ${seccionLista('Croquis y evidencias gráficas', croquis, item => htmlCroquis.includes(escaparInforme(item.titulo || item.nombre)) ? htmlCroquis.slice(htmlCroquis.indexOf('<article'), htmlCroquis.indexOf('</article>') + 10) : '')}
+  ${croquis.length ? '<section><h2>Croquis y evidencias gráficas</h2>' + htmlCroquis + '</section>' : ''}
   <div class="aviso"><strong>Alcance y responsabilidad:</strong> los datos, estados, hipótesis, conclusiones y declaraciones incluidos proceden del registro local y son responsabilidad de quien los introduce y firma. La presencia de documentos o croquis no acredita su suficiencia, autenticidad ni conformidad. Deben revisarse las fuentes originales, el alcance real, las verificaciones aplicables, las exclusiones y la cualificación de las personas intervinientes. No se ha aplicado firma electrónica ni autenticación de identidad.</div>
   <p class="meta">Para obtener PDF: utiliza la función Imprimir del navegador y selecciona «Guardar como PDF». Comprueba la maquetación y el contenido antes de distribuir.</p>
   <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script>
