@@ -94,3 +94,16 @@
 - IndexedDB no implica cifrado de datos en reposo. La protección depende de la cuenta y controles del dispositivo.
 - La aplicación no debe almacenar contraseñas, tokens ni claves privadas en los espacios de trabajo.
 - La transferencia entre dispositivos se realizará mediante copia exportada y custodia manual del usuario; no habrá sincronización remota por defecto.
+
+
+## 2027-01-01 — Métodos de cálculo y componentes por proyecto (v0.6.0)
+
+- Se amplía IndexedDB de versión 1 a 2 mediante migración no destructiva; se crean almacenes locales `metodos` y `componentes`, indexados por espacio/proyecto.
+- Se añade `certificacion/metodos.js` con contrato de métodos versionados y estados de validación. Se prohíbe expresamente que un método registrado sea ejecutable.
+- Se añade `certificacion/componentes-proyecto.js` para validar elementos asociados a espacio y proyecto, con estado inicial pendiente de revisión.
+- La interfaz incorpora formularios de componentes y métodos; permite vincularlos a proyectos y documentos guardados localmente.
+- Los métodos guardan objetivo, alcance, entradas/unidades, procedimiento y limitaciones. Se almacenan como documentación estructurada, no se interpretan ni ejecutan.
+- Las copias locales pasan a formato 2 e incluyen métodos y componentes; la importación acepta también formato 1, comprobando pertenencia al espacio y hash SHA-256 de los archivos.
+- Se amplía la taxonomía neutral con clases genéricas derivadas de la revisión del inventario aportado. No se trasladan al repositorio público nombres comerciales, modelos, cotas ni capacidades del CSV.
+- Estados por defecto: métodos `PENDIENTE_VALIDACION`; componentes `PENDIENTE_REVISION`. No se permite aprobarlos automáticamente ni emitir certificados.
+- Pendiente: probar migración real v1→v2 e importación/exportación en navegador, enlazar documentos con evidencias del motor, implementar revisión humana local y gestión de revisiones de métodos/componentes.
