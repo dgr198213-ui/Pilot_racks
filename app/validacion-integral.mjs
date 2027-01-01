@@ -98,6 +98,7 @@ function crearInterfaz() {
       <label>Resultado y justificación técnica<textarea id="resultadoValidacion" rows="3" maxlength="4000"></textarea></label>
       <label>Limitaciones, reservas y exclusiones<textarea id="limitacionesValidacion" rows="2" maxlength="2000"></textarea></label>
       <label>Responsable declarado<input id="responsableValidacion" maxlength="160"></label>
+      <label>Evidencias documentales asociadas<select id="documentosValidacion" multiple size="4"></select></label>
       <button type="submit">Guardar revisión de esta validación</button>
     </form>
     <div id="resumenValidaciones" class="lista"></div>
@@ -141,6 +142,7 @@ function crearInterfaz() {
         alcance: $('#alcanceValidacion').value, criterios: $('#criteriosValidacion').value,
         resultado: $('#resultadoValidacion').value, limitaciones: $('#limitacionesValidacion').value,
         responsable: $('#responsableValidacion').value,
+        documentoIds: [...$('#documentosValidacion').selectedOptions].map(option => option.value),
         justificacion: $('#resultadoValidacion').value
       });
       await cargarDatos();
@@ -151,11 +153,10 @@ function crearInterfaz() {
   $('#formAntiguedad').addEventListener('submit', event => {
     event.preventDefault();
     try {
-      const exigencia = determinarExigenciaIT({
-        fechaInstalacion: $('#fechaInstalacion').value,
-        fechaEvaluacion: $('#fechaEvaluacion').value,
-        condicion: $('#condicionInstalacion').value
-      });
+      const contexto = { fechaInstalacion: $('#fechaInstalacion').value, fechaEvaluacion: $('#fechaEvaluacion').value, condicion: $('#condicionInstalacion').value };
+      const exigencia = determinarExigenciaIT(contexto);
+      if (!proyectoId) throw new Error('Selecciona un proyecto.');
+      await almacen.guardarContextoInstalacion(espacioId, proyectoId, contexto);
       $('#resultadoIT').textContent = exigencia.exigible
         ? 'IT DOCUMENTAL EXIGIBLE. Aporta el informe externo ya realizado; Pilot_racks solo examinará su identificación, fecha, alcance y correspondencia. ' + exigencia.motivo
         : 'IT NO EXIGIBLE POR ANTIGÜEDAD para una instalación nueva de hasta un año. ' + exigencia.motivo;
@@ -187,9 +188,30 @@ function mostrarPlanos(rack, planos) {
 
 async function cargarDatos() {
   if (!almacen || !espacioId || !proyectoId) return;
-  const [modelos, validaciones] = await Promise.all([
-    almacen.listarModelosGeometricos(espacioId), almacen.listarValidacionesTecnicas(espacioId)
+  const [modelos, validaciones, documentos, contextos] = await Promise.all([
+    almacen.listarModelosGeometricos(espacioId), almacen.listarValidacionesTecnicas(espacioId),
+    almacen.listarDocumentos(espacioId), almacen.listarContextosInstalacion(espacioId)
   ]);
+  const contexto = contextos.find(item => item.proyectoId === proyectoId);
+  if (contexto) {
+    $('#fechaInstalacion').value = contexto.fechaInstalacion;
+    $('#fechaEvaluacion').value = contexto.fechaEvaluacion;
+    $('#condicionInstalacion').value = contexto.condicion;
+    const it = determinarExigenciaIT(contexto);
+    $('#resultadoIT').textContent = it.exigible
+      ? 'IT DOCUMENTAL EXIGIBLE. Aporta el informe externo ya realizado; Pilot_racks solo examinará su identificación, fecha, alcance y correspondencia. ' + it.motivo
+      : 'IT NO EXIGIBLE POR ANTIGÜEDAD para una instalación nueva de hasta un año. ' + it.motivo;
+  }
+  const selectorDocs = $('#documentosValidacion');
+  if (selectorDocs) {
+    const selectedDocs = new Set([...selectorDocs.selectedOptions].map(option => option.value));
+    selectorDocs.replaceChildren();
+    for (const doc of documentos.filter(item => !item.proyectoId || item.proyectoId === proyectoId)) {
+      const option = new Option(`${doc.nombre} · ${doc.categoria}`, doc.id);
+      option.selected = selectedDocs.has(doc.id);
+      selectorDocs.add(option);
+    }
+  }
   const delProyecto = modelos.filter(item => item.proyectoId === proyectoId);
   const target = $('#listaPlanos');
   if (target) {
