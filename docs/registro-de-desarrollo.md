@@ -51,3 +51,10 @@
 - Se amplían las pruebas a 29 aserciones; el test carga y valida `evidencias/registro.json`.
 - Se documenta el límite de confianza: el prototipo verifica campos declarados, pero aún no autentica al aprobador ni protege el registro frente a modificaciones no autorizadas.
 - La suite cubre ahora el bloqueo del cálculo cuando el contenido documental no coincide con su SHA-256.
+
+## 2027-01-01 — CLI conectada al registro
+
+- La CLI valida el registro de evidencias antes de procesar el escenario.
+- Los escenarios solo pueden referenciar evidencias por `evidencia_id`; la CLI resuelve el registro y no confía en un objeto de evidencia embebido.
+- Como todavía no hay almacenamiento documental, la CLI no puede aportar los bytes para SHA-256 y bloquea el uso de cualquier evidencia. La emisión sigue deshabilitada.
+- El escenario demo usa `evidencia_id: null` y debe terminar en `SIN_EVIDENCIA`.
