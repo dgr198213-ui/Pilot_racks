@@ -1,6 +1,6 @@
 const DB_NAME = 'pilot-racks-local';
-const DB_VERSION = 1;
-const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria'];
+const DB_VERSION = 2;
+const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes'];
 
 function abrirDB() {
   return new Promise((resolve, reject) => {
@@ -23,6 +23,16 @@ function abrirDB() {
       if (!db.objectStoreNames.contains('auditoria')) {
         const store = db.createObjectStore('auditoria', { keyPath: 'id' });
         store.createIndex('espacioId', 'espacioId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('metodos')) {
+        const store = db.createObjectStore('metodos', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('componentes')) {
+        const store = db.createObjectStore('componentes', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -100,6 +110,35 @@ export async function iniciarAlmacenLocal() {
       const store = db.transaction(['proyectos'], 'readonly').objectStore('proyectos');
       return peticion(store.index('espacioId').getAll(espacioId));
     },
+    guardarMetodo: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('Selecciona un proyecto perteneciente al espacio activo.');
+      const nombre = String(datos.nombre || '').trim();
+      if (!nombre) throw new Error('El método necesita un nombre.');
+      const metodo = { id: id(), espacioId, proyectoId, nombre, disciplina: String(datos.disciplina || 'Estructural'), version: String(datos.version || '1.0'), objetivo: String(datos.objetivo || '').trim(), alcance: String(datos.alcance || '').trim(), entradas: String(datos.entradas || '').trim(), procedimiento: String(datos.procedimiento || '').trim(), limitaciones: String(datos.limitaciones || '').trim(), documentoId: String(datos.documentoId || '').trim() || null, estado: 'PENDIENTE_VALIDACION', ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      await transaccion(db, ['metodos'], 'readwrite', tx => tx.objectStore('metodos').add(metodo));
+      await registrarEvento(db, espacioId, 'METODO_REGISTRADO_PENDIENTE', { metodoId: metodo.id, proyectoId, nombre, documentoId: metodo.documentoId });
+      return metodo;
+    },
+    listarMetodos: async espacioId => {
+      const store = db.transaction(['metodos'], 'readonly').objectStore('metodos');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
+    guardarComponente: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('Selecciona un proyecto perteneciente al espacio activo.');
+      const tipo = String(datos.tipo || '').trim();
+      const nombre = String(datos.nombre || '').trim();
+      if (!tipo || !nombre) throw new Error('El tipo y el nombre del componente son obligatorios.');
+      const componente = { id: id(), espacioId, proyectoId, tipo, nombre, fabricante: String(datos.fabricante || '').trim(), referencia: String(datos.referencia || '').trim(), ubicacion: String(datos.ubicacion || '').trim(), documentoId: String(datos.documentoId || '').trim() || null, notas: String(datos.notas || '').trim(), estadoIdentificacion: 'PENDIENTE_REVISION', creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      await transaccion(db, ['componentes'], 'readwrite', tx => tx.objectStore('componentes').add(componente));
+      await registrarEvento(db, espacioId, 'COMPONENTE_REGISTRADO_PENDIENTE', { componenteId: componente.id, proyectoId, tipo, nombre, documentoId: componente.documentoId });
+      return componente;
+    },
+    listarComponentes: async espacioId => {
+      const store = db.transaction(['componentes'], 'readonly').objectStore('componentes');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
     guardarDocumento: async (espacioId, file, datos = {}) => {
       if (!(file instanceof Blob)) throw new Error('Selecciona un archivo válido.');
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
@@ -127,10 +166,12 @@ export async function iniciarAlmacenLocal() {
     exportarCopia: async espacioId => {
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('Espacio de trabajo no encontrado.');
-      const [proyectos, documentos, auditoria] = await Promise.all([
+      const [proyectos, documentos, auditoria, metodos, componentes] = await Promise.all([
         peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId)),
-        peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId))
+        peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['metodos'], 'readonly').objectStore('metodos').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId))
       ]);
       const archivos = await Promise.all(documentos.map(async doc => {
         const bytes = new Uint8Array(await doc.blob.arrayBuffer());
@@ -138,7 +179,7 @@ export async function iniciarAlmacenLocal() {
         for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
       }));
-      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 1, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria };
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 2, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes };
     },
     cerrar: () => db.close()
   };
