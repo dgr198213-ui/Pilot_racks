@@ -156,8 +156,10 @@ $('#importar').addEventListener('change', async event => {
     if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || ![1, 2].includes(copia.versionFormato) || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
     copia.metodos ||= []; copia.componentes ||= [];
     if (![copia.proyectos, copia.documentos, copia.auditoria, copia.metodos, copia.componentes].every(lista => Array.isArray(lista) && lista.every(item => item.espacioId === copia.espacio.id))) throw new Error('La copia contiene registros asociados a otro espacio.');
-    for (const metodo of copia.metodos) if (!metodo.id || !metodo.proyectoId || !metodo.nombre || metodo.ejecutable !== false) throw new Error('La copia contiene un método incompleto o ejecutable no permitido.');
-    for (const componente of copia.componentes) if (!componente.id || !componente.proyectoId || !componente.tipo || !componente.nombre) throw new Error('La copia contiene un componente incompleto.');
+    const idsProyectos = new Set(copia.proyectos.map(item => item.id));
+    const idsDocumentos = new Set(copia.documentos.map(item => item.id));
+    for (const metodo of copia.metodos) if (!metodo.id || !idsProyectos.has(metodo.proyectoId) || !metodo.nombre || metodo.ejecutable !== false || (metodo.documentoId && !idsDocumentos.has(metodo.documentoId))) throw new Error('La copia contiene un método incompleto o referencias inválidas.');
+    for (const componente of copia.componentes) if (!componente.id || !idsProyectos.has(componente.proyectoId) || !componente.tipo || !componente.nombre || (componente.documentoId && !idsDocumentos.has(componente.documentoId))) throw new Error('La copia contiene un componente incompleto o referencias inválidas.');
     if (copia.proyectos.some(item => item.espacioId !== copia.espacio.id) || copia.documentos.some(item => item.espacioId !== copia.espacio.id) || copia.auditoria.some(item => item.espacioId !== copia.espacio.id)) throw new Error('La copia contiene registros asociados a otro espacio.');
     const documentos = await Promise.all(copia.documentos.map(async doc => {
       const binario = atob(doc.contenidoBase64 || '');
