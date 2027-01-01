@@ -56,6 +56,10 @@ function crearInterfaz() {
       </label>
       <button type="submit">Comprobar requisito documental de IT</button>
     </form>
+    <label>Informe IT externo aportado<select id="informeITDocumento"><option value="">No aportado / no seleccionado</option></select></label>
+    <label>Identificación del informe IT<input id="informeITIdentificacion" maxlength="180"></label>
+    <label>Fecha del informe IT<input id="informeITFecha" type="date"></label>
+    <label>Alcance del informe IT<textarea id="informeITAlcance" rows="2" maxlength="1200"></textarea></label>
     <div id="resultadoIT" class="nota">La IT no se realiza ni se gestiona desde Pilot_racks. Solo se comprueba su exigencia documental.</div>
     <h3>Geometría de cada estantería</h3>
     <form id="formGeometria" class="formulario">
@@ -153,7 +157,7 @@ function crearInterfaz() {
   $('#formAntiguedad').addEventListener('submit', event => {
     event.preventDefault();
     try {
-      const contexto = { fechaInstalacion: $('#fechaInstalacion').value, fechaEvaluacion: $('#fechaEvaluacion').value, condicion: $('#condicionInstalacion').value };
+      const contexto = { fechaInstalacion: $('#fechaInstalacion').value, fechaEvaluacion: $('#fechaEvaluacion').value, condicion: $('#condicionInstalacion').value, informeIT: { documentoId: $('#informeITDocumento').value, identificacion: $('#informeITIdentificacion').value, fecha: $('#informeITFecha').value, alcance: $('#informeITAlcance').value } };
       const exigencia = determinarExigenciaIT(contexto);
       if (!proyectoId) throw new Error('Selecciona un proyecto.');
       await almacen.guardarContextoInstalacion(espacioId, proyectoId, contexto);
@@ -201,6 +205,19 @@ async function cargarDatos() {
     $('#resultadoIT').textContent = it.exigible
       ? 'IT DOCUMENTAL EXIGIBLE. Aporta el informe externo ya realizado; Pilot_racks solo examinará su identificación, fecha, alcance y correspondencia. ' + it.motivo
       : 'IT NO EXIGIBLE POR ANTIGÜEDAD para una instalación nueva de hasta un año. ' + it.motivo;
+  }
+  const itSelect = $('#informeITDocumento');
+  const previousIT = itSelect.value;
+  itSelect.replaceChildren(new Option('No aportado / no seleccionado', ''));
+  for (const doc of documentos.filter(item => item.categoria === 'INFORME_IT_EXTERNO' && (!item.proyectoId || item.proyectoId === proyectoId))) {
+    itSelect.add(new Option(doc.nombre, doc.id));
+  }
+  if ([...itSelect.options].some(option => option.value === previousIT)) itSelect.value = previousIT;
+  if (contexto?.informeIT) {
+    itSelect.value = contexto.informeIT.documentoId || '';
+    $('#informeITIdentificacion').value = contexto.informeIT.identificacion || '';
+    $('#informeITFecha').value = contexto.informeIT.fecha || '';
+    $('#informeITAlcance').value = contexto.informeIT.alcance || '';
   }
   const selectorDocs = $('#documentosValidacion');
   if (selectorDocs) {
