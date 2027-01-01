@@ -315,8 +315,8 @@ $('#importar').addEventListener('change', async event => {
     }
     for (const contexto of copia.contextosInstalacion) {
       if (!copia.proyectos.some(proyecto => proyecto.id === contexto.proyectoId) ||
-          !/^\\d{4}-\\d{2}-\\d{2}$/.test(contexto.fechaInstalacion) ||
-          !/^\\d{4}-\\d{2}-\\d{2}$/.test(contexto.fechaEvaluacion) ||
+          !contexto.fechaInstalacion || Number.isNaN(Date.parse(contexto.fechaInstalacion)) ||
+          !contexto.fechaEvaluacion || Number.isNaN(Date.parse(contexto.fechaEvaluacion)) ||
           !['NUEVA','USADA'].includes(contexto.condicion)) {
         throw new Error('La copia contiene un contexto de instalación inválido.');
       }
