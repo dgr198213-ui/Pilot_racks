@@ -26,6 +26,8 @@ assert.equal(missing.vinculante, false);
 const ok = comprobarVigaBiapoyadaUDL({ ...datosMecanicos, luz_mm: 2700, carga_lineal_N_mm: 12, resistencia_momento_Nmm: 12000000 });
 assert.equal(ok.estado, ESTADOS.REQUIERE_JUSTIFICACION_INGENIERO);
 assert.equal(ok.resultados.momento_maximo_Nmm, 10935000);
+const hashAlterado = comprobarVigaBiapoyadaUDL({ ...datosMecanicos, contenido_documento: 'contenido alterado', luz_mm: 2700, carga_lineal_N_mm: 12, resistencia_momento_Nmm: 12000000 });
+assert.equal(hashAlterado.estado, ESTADOS.SIN_EVIDENCIA);
 const fail = comprobarVigaBiapoyadaUDL({ ...datosMecanicos, luz_mm: 3000, carga_lineal_N_mm: 20, resistencia_momento_Nmm: 10000000 });
 assert.equal(fail.estado, ESTADOS.NO_CONFORME);
 assert.throws(() => comprobarVigaBiapoyadaUDL({ luz_mm: -1 }), /luz_mm/);
@@ -54,7 +56,8 @@ assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', 
 assert.throws(() => validarEstructuraEvidencia({ ...evidencia, documento: { ...evidencia.documento, sha256: 'no-hash' } }), /SHA-256/);
 assert.equal(verificarIntegridad(contenidoDocumento, hash).integro, true);
 assert.equal(verificarIntegridad('contenido alterado', hash).integro, false);
+assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20', 'contenido alterado').utilizable, false);
 assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
 assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x'], componentes: [{ id: 'x' }, { id: 'x' }] }), /duplicado/);
 
-console.log('OK: estados, núcleo mecánico, inventario y evidencias (25 comprobaciones).');
+console.log('OK: estados, núcleo mecánico, inventario y evidencias (27 comprobaciones).');
