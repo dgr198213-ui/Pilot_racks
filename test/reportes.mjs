@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { escaparInforme, renderizarInformeHtml } from '../app/reportes.mjs';
+import { escaparInforme, renderizarInformeHtml } from '../certificacion/informe-html.mjs';
 
 assert.equal(escaparInforme('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
 const base = {
