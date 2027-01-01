@@ -1,7 +1,7 @@
 import { iniciarAlmacenLocal } from './local/almacen-local.js';
 import { validarDatoTecnico } from '../certificacion/datos-tecnicos.mjs';
 import { validarCroquis } from '../certificacion/croquis.mjs';
-import { PLANTILLAS_EXPEDIENTE, evaluarDocumentacionExpediente } from '../certificacion/expediente.mjs';
+import { PLANTILLAS_EXPEDIENTE, evaluarDocumentacionExpediente, validarRegistroExpediente } from '../certificacion/expediente.mjs';
 
 const $ = selector => document.querySelector(selector);
 const estado = $('#estado');
@@ -286,11 +286,14 @@ $('#importar').addEventListener('change', async event => {
   if (!file) return;
   try {
     const copia = JSON.parse(await file.text());
-    if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || ![1, 2, 3, 4, 5].includes(copia.versionFormato) || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
-    copia.metodos ||= []; copia.componentes ||= []; copia.datosTecnicos ||= [];
-    if (![copia.proyectos, copia.documentos, copia.auditoria, copia.metodos, copia.componentes, copia.datosTecnicos].every(lista => Array.isArray(lista) && lista.every(item => item.espacioId === copia.espacio.id))) throw new Error('La copia contiene registros asociados a otro espacio.');
+    if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || ![1, 2, 3, 4, 5, 6].includes(copia.versionFormato) || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
+    copia.metodos ||= []; copia.componentes ||= []; copia.datosTecnicos ||= []; copia.registrosExpediente ||= [];
+    if (![copia.proyectos, copia.documentos, copia.auditoria, copia.metodos, copia.componentes, copia.datosTecnicos, copia.registrosExpediente].every(lista => Array.isArray(lista) && lista.every(item => item.espacioId === copia.espacio.id))) throw new Error('La copia contiene registros asociados a otro espacio.');
     const idsProyectos = new Set(copia.proyectos.map(item => item.id));
     const idsDocumentos = new Set(copia.documentos.map(item => item.id));
+    for (const registro of copia.registrosExpediente) {
+      validarRegistroExpediente(registro, { espacioId: copia.espacio.id, proyectoIds: idsProyectos, documentoIds: idsDocumentos });
+    }
     for (const dato of copia.datosTecnicos) {
       const doc = dato.documentoId ? copia.documentos.find(item => item.id === dato.documentoId) : null;
       if (dato.documentoId && !doc) throw new Error('La copia contiene un dato técnico asociado a un documento que no está incluido.');
@@ -316,9 +319,9 @@ $('#importar').addEventListener('change', async event => {
       const { contenidoBase64, ...metadata } = doc;
       return { ...metadata, blob: new Blob([datos], { type: doc.tipoMime || 'application/octet-stream' }) };
     }));
-    const db = indexedDB.open('pilot-racks-local', 3);
+    const db = indexedDB.open('pilot-racks-local', 4);
     db.onsuccess = () => {
-      const tx = db.result.transaction(['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos'], 'readwrite');
+      const tx = db.result.transaction(['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente'], 'readwrite');
       tx.objectStore('espacios').put(copia.espacio);
       copia.proyectos.forEach(item => tx.objectStore('proyectos').put(item));
       documentos.forEach(item => tx.objectStore('documentos').put(item));
@@ -326,6 +329,7 @@ $('#importar').addEventListener('change', async event => {
       copia.metodos.forEach(item => tx.objectStore('metodos').put(item));
       copia.componentes.forEach(item => tx.objectStore('componentes').put(item));
       copia.datosTecnicos.forEach(item => tx.objectStore('datosTecnicos').put(item));
+      copia.registrosExpediente.forEach(item => tx.objectStore('registrosExpediente').put(item));
       tx.oncomplete = async () => { db.result.close(); espacioActivo = copia.espacio.id; await refrescar(); mensaje('Copia importada localmente. Comprueba los documentos y sus huellas antes de utilizarlos.', 'ok'); };
       tx.onerror = () => mensaje('No se pudo importar la copia: ' + tx.error, 'error');
     };
