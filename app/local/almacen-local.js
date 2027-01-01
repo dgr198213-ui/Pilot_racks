@@ -1,8 +1,9 @@
 import { validarDatoTecnico } from '../../certificacion/datos-tecnicos.mjs';
 import { detectarTipoCroquis, validarCroquis } from '../../certificacion/croquis.mjs';
+import { validarRegistroExpediente } from '../../certificacion/expediente.mjs';
 
 const DB_NAME = 'pilot-racks-local';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos'];
 
 function abrirDB() {
@@ -43,6 +44,12 @@ function abrirDB() {
         store.createIndex('proyectoId', 'proyectoId', { unique: false });
         store.createIndex('documentoId', 'documentoId', { unique: false });
         store.createIndex('datoRaizId', 'datoRaizId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('registrosExpediente')) {
+        const store = db.createObjectStore('registrosExpediente', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
+        store.createIndex('tipo', 'tipo', { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -223,6 +230,33 @@ export async function iniciarAlmacenLocal() {
       await registrarEvento(db, espacioId, 'NUEVA_REVISION_DATO_TECNICO', { datoAnteriorId: anterior.id, datoNuevoId: nuevoId, revision: nuevo.revision });
       return nuevo;
     },
+    guardarRegistroExpediente: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del registro no pertenece al espacio activo.');
+      const documentoIds = [...new Set((datos.documentoIds || []).map(value => String(value).trim()).filter(Boolean))];
+      for (const documentoId of documentoIds) {
+        const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
+        if (!documento || documento.espacioId !== espacioId) throw new Error('Uno de los documentos asociados no pertenece al espacio activo.');
+      }
+      const registro = {
+        id: id(), espacioId, proyectoId, tipo: String(datos.tipo || '').trim(),
+        estado: String(datos.estado || 'BORRADOR').trim(),
+        responsable: String(datos.responsable || '').trim(),
+        datos: datos.campos && typeof datos.campos === 'object' ? datos.campos : {},
+        documentoIds, revision: 1,
+        creado: new Date().toISOString(), actualizado: new Date().toISOString()
+      };
+      validarRegistroExpediente(registro, { espacioId, proyectoIds: new Set([proyectoId]), documentoIds: new Set(documentoIds) });
+      await transaccion(db, ['registrosExpediente'], 'readwrite', tx => tx.objectStore('registrosExpediente').add(registro));
+      await registrarEvento(db, espacioId, 'REGISTRO_EXPEDIENTE_CREADO', {
+        registroId: registro.id, proyectoId, tipo: registro.tipo, estado: registro.estado, documentoIds
+      });
+      return registro;
+    },
+    listarRegistrosExpediente: async espacioId => {
+      const store = db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
     guardarDocumento: async (espacioId, file, datos = {}) => {
       if (!(file instanceof Blob)) throw new Error('Selecciona un archivo válido.');
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
@@ -283,13 +317,14 @@ export async function iniciarAlmacenLocal() {
     exportarCopia: async espacioId => {
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('Espacio de trabajo no encontrado.');
-      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos] = await Promise.all([
+      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente] = await Promise.all([
         peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['metodos'], 'readonly').objectStore('metodos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId)),
-        peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').index('espacioId').getAll(espacioId))
+        peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente').index('espacioId').getAll(espacioId))
       ]);
       const archivos = await Promise.all(documentos.map(async doc => {
         const bytes = new Uint8Array(await doc.blob.arrayBuffer());
@@ -297,7 +332,7 @@ export async function iniciarAlmacenLocal() {
         for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
       }));
-      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 5, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos };
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 6, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente };
     },
     cerrar: () => db.close()
   };
