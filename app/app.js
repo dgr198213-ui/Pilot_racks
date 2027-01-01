@@ -61,7 +61,7 @@ async function refrescarContenido() {
   const [proyectos, documentos, componentes, metodos, datosTecnicos, registrosExpediente] = await Promise.all([almacen.listarProyectos(espacioActivo), almacen.listarDocumentos(espacioActivo), almacen.listarComponentes(espacioActivo), almacen.listarMetodos(espacioActivo), almacen.listarDatosTecnicos(espacioActivo), almacen.listarRegistrosExpediente(espacioActivo)]);
   const documentosTecnicos = documentos.filter(doc => doc.categoria !== 'CROQUIS');
   const croquis = documentos.filter(doc => doc.categoria === 'CROQUIS');
-  for (const selector of ['#proyectoComponente', '#proyectoMetodo', '#proyectoDato', '#proyectoCroquis', '#proyectoExpediente']) {
+  for (const selector of ['#proyectoComponente', '#proyectoMetodo', '#proyectoDato', '#proyectoCroquis', '#proyectoExpediente', '#proyectoDocumento']) {
     const select = $(selector); const anterior = select.value; select.replaceChildren();
     for (const proyecto of proyectos) { const option = document.createElement('option'); option.value = proyecto.id; option.textContent = proyecto.nombre; select.append(option); }
     if (proyectos.some(p => p.id === anterior)) select.value = anterior;
@@ -101,10 +101,11 @@ async function refrescarContenido() {
     const hashAviso = d.hashDocumento && doc?.sha256 && d.hashDocumento !== doc.sha256 ? '<small class="aviso-dato">La huella documental ha cambiado; revisa la fuente antes de utilizarla.</small>' : '';
     return '<article class="item"><strong>' + escapar(d.nombreDato) + ' · ' + escapar(d.valor) + ' ' + escapar(d.unidad) + '</strong><span>Rev. dato ' + escapar(d.revision || 1) + ' · Fuente: ' + escapar(d.estadoFuente || 'NO_VERIFICADO') + ' · Decisión: ' + escapar(decision) + '</span><small>' + escapar(d.fabricante || 'Sin fabricante') + ' / ' + escapar(d.referencia || 'Sin referencia') + ' · Documento: ' + escapar(doc?.nombre || (d.documentoId ? 'No encontrado' : 'No asociado')) + (d.revisionDocumento ? ' (' + escapar(d.revisionDocumento) + ')' : '') + '</small><small>Origen: ' + escapar(ubicacion || 'Sin localizador') + ' · ' + escapar(d.origen || 'No indicado') + '</small><small>Condiciones: ' + escapar(d.condiciones || 'No indicadas') + '</small>' + (justificacion ? '<small>Justificación profesional: ' + escapar(justificacion) + '</small>' : '') + (d.hashDocumento ? '<small>SHA-256 de la fuente: <code>' + escapar(d.hashDocumento) + '</code></small>' : '') + hashAviso + '</article>';
   }).join('') : '<p class="vacio">Todavía no hay datos técnicos registrados.</p>';
-  const checklist = evaluarDocumentacionExpediente(documentosTecnicos);
+  const checklist = evaluarDocumentacionExpediente(documentosTecnicos, $('#proyectoExpediente').value || null);
   listaChecklistExpediente.innerHTML = checklist.map(item => {
     const localizado = item.cantidad > 0;
-    return `<article class="item"><strong>${escapar(item.nombre)}</strong><span>${localizado ? 'Archivo(s) localizado(s): ' + item.cantidad : 'No localizado en la biblioteca local'}</span><small>Referencia orientativa: ${escapar(item.referencia)}. La presencia del archivo no acredita suficiencia ni validez.</small></article>`;
+    const estadoTexto = localizado ? 'Vinculado al proyecto: ' + item.cantidad : item.compartidos ? 'Solo en biblioteca compartida: ' + item.compartidos : 'No localizado en la biblioteca local';
+    return `<article class="item"><strong>${escapar(item.nombre)}</strong><span>${estadoTexto}</span><small>Referencia orientativa: ${escapar(item.referencia)}. Un documento compartido debe vincularse/seleccionarse expresamente para el expediente; la presencia no acredita suficiencia ni validez.</small></article>`;
   }).join('');
   listaRegistrosExpediente.innerHTML = registrosExpediente.length ? registrosExpediente.slice().sort((x,y) => y.creado.localeCompare(x.creado)).map(registro => {
     const plantilla = PLANTILLAS_EXPEDIENTE.find(item => item.id === registro.tipo);
@@ -248,7 +249,7 @@ $('#formDocumento').addEventListener('submit', async event => {
   const file = $('#archivo').files[0];
   if (!file) return mensaje('Selecciona primero un documento.', 'error');
   try {
-    await almacen.guardarDocumento(espacioActivo, file, { fabricante: $('#fabricante').value, referencia: $('#referencia').value, categoria: $('#categoria').value });
+    await almacen.guardarDocumento(espacioActivo, file, { proyectoId: $('#proyectoDocumento').value, fabricante: $('#fabricante').value, referencia: $('#referencia').value, categoria: $('#categoria').value });
     $('#formDocumento').reset();
     await refrescarContenido();
     mensaje('Documento guardado en el almacenamiento local. Está pendiente de validación técnica.', 'ok');
