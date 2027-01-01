@@ -4,8 +4,8 @@ import { validarRegistroExpediente } from '../../certificacion/expediente.mjs';
 import { validarHallazgo } from '../../certificacion/hallazgos.mjs';
 
 const DB_NAME = 'pilot-racks-local';
-const DB_VERSION = 5;
-const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente', 'hallazgos'];
+const DB_VERSION = 6;
+const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente', 'hallazgos', 'modelosGeometricos', 'validacionesTecnicas'];
 
 function abrirDB() {
   return new Promise((resolve, reject) => {
@@ -48,6 +48,17 @@ function abrirDB() {
       }
       if (!db.objectStoreNames.contains('registrosExpediente')) {
         const store = db.createObjectStore('registrosExpediente', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
+        store.createIndex('tipo', 'tipo', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('modelosGeometricos')) {
+        const store = db.createObjectStore('modelosGeometricos', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('validacionesTecnicas')) {
+        const store = db.createObjectStore('validacionesTecnicas', { keyPath: 'id' });
         store.createIndex('espacioId', 'espacioId', { unique: false });
         store.createIndex('proyectoId', 'proyectoId', { unique: false });
         store.createIndex('tipo', 'tipo', { unique: false });
@@ -265,6 +276,68 @@ export async function iniciarAlmacenLocal() {
       const store = db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente');
       return peticion(store.index('espacioId').getAll(espacioId));
     },
+    guardarModeloGeometrico: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto geométrico no pertenece al espacio activo.');
+      const vanos = Array.isArray(datos.vanos) ? datos.vanos : [];
+      if (!vanos.length) throw new Error('Define al menos un vano.');
+      const modelo = {
+        id: id(), espacioId, proyectoId, identificador: String(datos.identificador || '').trim(),
+        nombre: String(datos.nombre || '').trim(), profundidadMm: Number(datos.profundidadMm),
+        alturaMm: Number(datos.alturaMm),
+        vanos: vanos.map((vano, index) => ({
+          id: String(vano.id || 'V' + (index + 1)).trim(),
+          anchuraMm: Number(vano.anchuraMm),
+          niveles: (Array.isArray(vano.niveles) ? vano.niveles : []).map((nivel, nivelIndex) => ({
+            id: String(nivel.id || 'N' + (nivelIndex + 1)).trim(), cotaMm: Number(nivel.cotaMm)
+          }))
+        })),
+        revision: 1, creado: new Date().toISOString(), actualizado: new Date().toISOString()
+      };
+      if (!modelo.identificador || !modelo.nombre || !Number.isFinite(modelo.profundidadMm) || modelo.profundidadMm <= 0 ||
+          !Number.isFinite(modelo.alturaMm) || modelo.alturaMm <= 0 ||
+          modelo.vanos.some(v => !v.id || !Number.isFinite(v.anchuraMm) || v.anchuraMm <= 0 ||
+            v.niveles.some(n => !n.id || !Number.isFinite(n.cotaMm) || n.cotaMm <= 0 || n.cotaMm >= modelo.alturaMm))) {
+        throw new Error('La geometría contiene identificadores o dimensiones no válidos. Comprueba unidades en mm y cotas de niveles.');
+      }
+      await transaccion(db, ['modelosGeometricos'], 'readwrite', tx => tx.objectStore('modelosGeometricos').add(modelo));
+      await registrarEvento(db, espacioId, 'MODELO_GEOMETRICO_CREADO', { modeloId: modelo.id, proyectoId, identificador: modelo.identificador });
+      return modelo;
+    },
+    listarModelosGeometricos: async espacioId => {
+      const store = db.transaction(['modelosGeometricos'], 'readonly').objectStore('modelosGeometricos');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
+    guardarValidacionTecnica: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('La validación no pertenece al espacio activo.');
+      const tipos = ['DOCUMENTAL', 'ESTATICA', 'MONTAJE', 'COMPONENTES', 'CARGAS', 'USO'];
+      const estados = ['CONFORME', 'NO_CONFORME', 'PENDIENTE', 'NO_APLICABLE', 'SIN_EVIDENCIA'];
+      const tipo = String(datos.tipo || '').trim();
+      const estado = String(datos.estado || '').trim();
+      const justificacion = String(datos.justificacion || '').trim();
+      if (!tipos.includes(tipo) || !estados.includes(estado)) throw new Error('Tipo o estado de validación no reconocido.');
+      if (estado === 'NO_APLICABLE' && !justificacion) throw new Error('Una validación no aplicable requiere justificación.');
+      const documentoIds = [...new Set((datos.documentoIds || []).map(value => String(value).trim()).filter(Boolean))];
+      for (const documentoId of documentoIds) {
+        const doc = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
+        if (!doc || doc.espacioId !== espacioId || (doc.proyectoId && doc.proyectoId !== proyectoId)) throw new Error('La evidencia debe pertenecer al espacio y al proyecto o biblioteca compartida.');
+      }
+      const registro = {
+        id: id(), espacioId, proyectoId, tipo, estado, justificacion,
+        alcance: String(datos.alcance || '').trim(), criterios: String(datos.criterios || '').trim(),
+        resultado: String(datos.resultado || '').trim(), limitaciones: String(datos.limitaciones || '').trim(),
+        documentoIds, responsable: String(datos.responsable || '').trim(),
+        revision: 1, creado: new Date().toISOString(), actualizado: new Date().toISOString()
+      };
+      await transaccion(db, ['validacionesTecnicas'], 'readwrite', tx => tx.objectStore('validacionesTecnicas').add(registro));
+      await registrarEvento(db, espacioId, 'VALIDACION_TECNICA_REGISTRADA', { validacionId: registro.id, proyectoId, tipo, estado, documentoIds });
+      return registro;
+    },
+    listarValidacionesTecnicas: async espacioId => {
+      const store = db.transaction(['validacionesTecnicas'], 'readonly').objectStore('validacionesTecnicas');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
     guardarHallazgo: async (espacioId, proyectoId, datos = {}) => {
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del hallazgo no pertenece al espacio activo.');
@@ -370,7 +443,7 @@ export async function iniciarAlmacenLocal() {
     exportarCopia: async espacioId => {
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('Espacio de trabajo no encontrado.');
-      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos] = await Promise.all([
+      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos, modelosGeometricos, validacionesTecnicas] = await Promise.all([
         peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId)),
@@ -378,7 +451,9 @@ export async function iniciarAlmacenLocal() {
         peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente').index('espacioId').getAll(espacioId)),
-        peticion(db.transaction(['hallazgos'], 'readonly').objectStore('hallazgos').index('espacioId').getAll(espacioId))
+        peticion(db.transaction(['hallazgos'], 'readonly').objectStore('hallazgos').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['modelosGeometricos'], 'readonly').objectStore('modelosGeometricos').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['validacionesTecnicas'], 'readonly').objectStore('validacionesTecnicas').index('espacioId').getAll(espacioId))
       ]);
       const archivos = await Promise.all(documentos.map(async doc => {
         const bytes = new Uint8Array(await doc.blob.arrayBuffer());
@@ -386,7 +461,7 @@ export async function iniciarAlmacenLocal() {
         for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
       }));
-      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 7, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos };
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 8, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos, modelosGeometricos, validacionesTecnicas };
     },
     cerrar: () => db.close()
   };
