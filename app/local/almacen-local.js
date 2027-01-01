@@ -115,7 +115,9 @@ export async function iniciarAlmacenLocal() {
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('Selecciona un proyecto perteneciente al espacio activo.');
       const nombre = String(datos.nombre || '').trim();
       if (!nombre) throw new Error('El método necesita un nombre.');
-      const metodo = { id: id(), espacioId, proyectoId, nombre, disciplina: String(datos.disciplina || 'Estructural'), version: String(datos.version || '1.0'), objetivo: String(datos.objetivo || '').trim(), alcance: String(datos.alcance || '').trim(), entradas: String(datos.entradas || '').trim(), procedimiento: String(datos.procedimiento || '').trim(), limitaciones: String(datos.limitaciones || '').trim(), documentoId: String(datos.documentoId || '').trim() || null, estado: 'PENDIENTE_VALIDACION', ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      const documentoId = String(datos.documentoId || '').trim() || null;
+      if (documentoId) { const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId)); if (!documento || documento.espacioId !== espacioId) throw new Error('El documento de origen no pertenece al espacio activo.'); }
+      const metodo = { id: id(), espacioId, proyectoId, nombre, disciplina: String(datos.disciplina || 'Estructural'), version: String(datos.version || '1.0'), objetivo: String(datos.objetivo || '').trim(), alcance: String(datos.alcance || '').trim(), entradas: String(datos.entradas || '').trim(), procedimiento: String(datos.procedimiento || '').trim(), limitaciones: String(datos.limitaciones || '').trim(), documentoId, estado: 'PENDIENTE_VALIDACION', ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString() };
       await transaccion(db, ['metodos'], 'readwrite', tx => tx.objectStore('metodos').add(metodo));
       await registrarEvento(db, espacioId, 'METODO_REGISTRADO_PENDIENTE', { metodoId: metodo.id, proyectoId, nombre, documentoId: metodo.documentoId });
       return metodo;
@@ -130,7 +132,9 @@ export async function iniciarAlmacenLocal() {
       const tipo = String(datos.tipo || '').trim();
       const nombre = String(datos.nombre || '').trim();
       if (!tipo || !nombre) throw new Error('El tipo y el nombre del componente son obligatorios.');
-      const componente = { id: id(), espacioId, proyectoId, tipo, nombre, fabricante: String(datos.fabricante || '').trim(), referencia: String(datos.referencia || '').trim(), ubicacion: String(datos.ubicacion || '').trim(), documentoId: String(datos.documentoId || '').trim() || null, notas: String(datos.notas || '').trim(), estadoIdentificacion: 'PENDIENTE_REVISION', creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      const documentoId = String(datos.documentoId || '').trim() || null;
+      if (documentoId) { const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId)); if (!documento || documento.espacioId !== espacioId) throw new Error('El documento asociado no pertenece al espacio activo.'); }
+      const componente = { id: id(), espacioId, proyectoId, tipo, nombre, fabricante: String(datos.fabricante || '').trim(), referencia: String(datos.referencia || '').trim(), ubicacion: String(datos.ubicacion || '').trim(), documentoId, notas: String(datos.notas || '').trim(), estadoIdentificacion: 'PENDIENTE_REVISION', creado: new Date().toISOString(), actualizado: new Date().toISOString() };
       await transaccion(db, ['componentes'], 'readwrite', tx => tx.objectStore('componentes').add(componente));
       await registrarEvento(db, espacioId, 'COMPONENTE_REGISTRADO_PENDIENTE', { componenteId: componente.id, proyectoId, tipo, nombre, documentoId: componente.documentoId });
       return componente;
