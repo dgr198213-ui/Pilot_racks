@@ -167,3 +167,23 @@
 - Todavía no existe un modelo general de anotaciones estructuradas con coordenadas, capas o relaciones con resultados; las referencias se guardan como texto.
 - La integración de croquis en informes/expedientes técnicos queda pendiente.
 - Debe realizarse prueba manual en navegador real para carga, miniaturas, descarga, exportación e importación con imágenes y PDF.
+
+
+## 2027-01-01 — Expediente técnico y plantillas de validación (v1.0.0)
+
+- Se incorpora `certificacion/expediente.mjs` con siete plantillas estructuradas: certificado de validación para uso, anexo de cualificación, informe de validación, actas de validación estática, montaje y documental, e informe de inspección por experto.
+- Se incorpora un checklist de documentación de proyecto: especificaciones contractuales, planos, placas de carga, manual, nombramiento/procedimiento PRSES, validaciones parciales e inspección experta.
+- El checklist distingue documentos vinculados al proyecto, archivos de biblioteca compartida y documentos no localizados en la biblioteca local. No interpreta ausencia local como inexistencia ni presencia como conformidad.
+- Los documentos pueden vincularse a un proyecto o permanecer en biblioteca compartida. Los registros de expediente pueden asociar documentos compartidos o del mismo proyecto; se impide vincular documentos de otro proyecto.
+- IndexedDB migra a versión 4 con object store `registrosExpediente`. Las copias locales pasan a formato 6 e incluyen registros; la importación admite formatos 1–5 y comprueba pertenencia y referencias.
+- Se incluyen criterios de inspección: periodicidad máxima de 12 meses; manual 100%; automático al menos 20% anual y ciclo completo en 60 meses; riesgo ámbar con cuatro semanas para actuar antes de recalificación a rojo; riesgo rojo con descarga/aislamiento inmediato.
+- Se separan carga por alvéolo, carga de módulo y capacidad de bastidor para evitar confundir magnitudes.
+- Se documenta el contraste de UNE 58014:2025, UNE 58018:2022, UNE-EN 15629:2009, UNE-EN 15512:2021+A1:2024 y UNE 58013:2016 en `docs/referencias-normativas-expediente.md`. No se copia contenido normativo protegido al repositorio.
+- La PWA actualiza el shell a `pilot-racks-shell-v6`; la versión declarada del paquete es 1.0.0.
+
+### Límites pendientes
+
+- Los registros son fichas estructuradas y estados declarativos; no se generan aún PDF/Word normalizados, no hay firma electrónica ni autenticación de firmante y no se emiten certificados.
+- La revisión de suficiencia documental y la decisión de aplicabilidad siguen siendo del profesional.
+- Debe probarse en navegador la migración IndexedDB v3→v4 y la exportación/importación de una copia formato 6 con binarios y registros enlazados.
+- Debe ejecutarse CI para el último commit antes de merge; no se ha fusionado ni desplegado.
