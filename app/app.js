@@ -76,7 +76,7 @@ async function refrescarContenido() {
   if (selectorDocumentosExpediente) {
     const seleccionados = new Set([...selectorDocumentosExpediente.selectedOptions].map(option => option.value));
     selectorDocumentosExpediente.replaceChildren();
-    for (const doc of documentosTecnicos) {
+    for (const doc of documentosTecnicos.filter(item => !item.proyectoId || item.proyectoId === $('#proyectoExpediente').value)) {
       const option = document.createElement('option');
       option.value = doc.id; option.textContent = doc.nombre + ' · ' + doc.categoria;
       option.selected = seleccionados.has(doc.id);
@@ -114,7 +114,7 @@ async function refrescarContenido() {
     return `<article class="item"><strong>${escapar(plantilla?.nombre || registro.tipo)}</strong><span>${escapar(registro.estado)} · Rev. ${escapar(registro.revision || 1)}</span><small>Proyecto: ${escapar(proyectos.find(p => p.id === registro.proyectoId)?.nombre || 'No encontrado')} · Responsable: ${escapar(registro.responsable || 'No indicado')}</small><small>Adjuntos: ${escapar(adjuntos || 'Ninguno asociado')}</small><small>${resumen || 'Sin campos descriptivos completados'}</small><small>Fecha de registro local: ${escapar(registro.creado)}</small></article>`;
   }).join('') : '<p class="vacio">Todavía no hay registros de validación o inspección.</p>';
   listaProyectos.innerHTML = proyectos.length ? proyectos.map(p => `<article class="item"><strong>${escapar(p.nombre)}</strong><span>${escapar(p.sistema)} · ${escapar(p.estado)}</span><small>Cliente: ${escapar(p.cliente || 'No indicado')}</small></article>`).join('') : '<p class="vacio">Todavía no hay proyectos.</p>';
-  listaDocumentos.innerHTML = documentosTecnicos.length ? documentosTecnicos.map(d => `<article class="item"><strong>${escapar(d.nombre)}</strong><span>${escapar(d.categoria)} · ${bytes(d.tamanoBytes)} · ${escapar(d.estadoValidacion)}</span><small>${escapar(d.fabricante || 'Fabricante no indicado')} / ${escapar(d.referencia || 'Referencia no indicada')}</small><small>SHA-256: <code>${escapar(d.sha256)}</code></small><button class="secundario" data-descargar="${escapar(d.id)}">Descargar original</button></article>`).join('') : '<p class="vacio">Todavía no hay documentos técnicos incorporados.</p>';
+  listaDocumentos.innerHTML = documentosTecnicos.length ? documentosTecnicos.map(d => `<article class="item"><strong>${escapar(d.nombre)}</strong><span>${escapar(d.categoria)} · ${bytes(d.tamanoBytes)} · ${escapar(d.estadoValidacion)}</span><small>Ámbito: ${escapar(d.proyectoId ? proyectos.find(p => p.id === d.proyectoId)?.nombre || 'Proyecto no encontrado' : 'Biblioteca compartida')}</small><small>${escapar(d.fabricante || 'Fabricante no indicado')} / ${escapar(d.referencia || 'Referencia no indicada')}</small><small>SHA-256: <code>${escapar(d.sha256)}</code></small><button class="secundario" data-descargar="${escapar(d.id)}">Descargar original</button></article>`).join('') : '<p class="vacio">Todavía no hay documentos técnicos incorporados.</p>';
   croquisUrls.forEach(url => URL.revokeObjectURL(url));
   croquisUrls = [];
   const tarjetasCroquis = await Promise.all(croquis.map(async item => {
