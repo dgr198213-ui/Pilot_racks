@@ -159,7 +159,14 @@ export const PLANTILLAS_EXPEDIENTE = Object.freeze([
       campo('acciones', 'Acciones correctoras, responsables y seguimiento'),
       campo('conclusion', 'Conclusiones y áreas no cubiertas'),
       campo('fecha_proxima', 'Fecha prevista de próxima inspección', 'date'),
-      campo('aprobacion_distribucion', 'Fecha, revisión, aprobación y distribución del informe')
+      campo('plan_inspeccion', 'Plan de inspección y representantes del inspeccionado, si procede'),
+      campo('obstaculos', 'Obstáculos que puedan reducir la fiabilidad de las conclusiones'),
+      campo('areas_no_cubiertas', 'Áreas incluidas en el alcance pero no inspeccionadas'),
+      campo('opiniones_divergentes', 'Opiniones divergentes no resueltas, si existen'),
+      campo('recomendaciones', 'Recomendaciones y oportunidades de mejora'),
+      campo('seguimiento', 'Plan de seguimiento de acciones correctoras'),
+      campo('confidencialidad_distribucion', 'Declaración de confidencialidad y lista de distribución'),
+      campo('aprobacion_distribucion', 'Fecha, revisión y aprobación del informe')
     ]
   }
 ]);
