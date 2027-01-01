@@ -279,3 +279,9 @@ El siguiente incremento debe conectar los identificadores de documentos locales 
 ---
 
 Documento de continuidad del proyecto. Mantenerlo sincronizado con el código real; ante cualquier discrepancia, prevalece el estado verificable del repositorio y debe corregirse este documento.
+
+## Datos técnicos y revisión documental (v0.7.0)
+
+La biblioteca local permite registrar datos técnicos asociados a un documento del mismo espacio y proyecto, con fabricante/referencia, revisión, página/sección/tabla/celda, valor, unidad y condiciones. Los registros nacen pendientes y no son ejecutables. La aprobación humana vuelve a verificar el SHA-256 del archivo local. Las correcciones generan revisiones nuevas; las copias de seguridad formato 3 incluyen estos registros.
+
+La interfaz no incorpora todavía extracción de IA ni conexión de datos locales con el motor de cálculo. La aprobación registra un nombre declarado, no autentica identidad ni crea una auditoría inviolable. Los resultados siguen siendo experimentales y no certificables.
