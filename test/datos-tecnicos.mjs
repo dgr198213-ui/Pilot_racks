@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { ESTADOS_DATO_TECNICO, validarDatoTecnico, evaluarUsoDatoTecnico } from '../certificacion/datos-tecnicos.mjs';
 
-const documento = { id: 'DOC-01', espacioId: 'ESP-01', sha256: 'a'.repeat(64), estadoValidacion: 'PENDIENTE_VALIDACION' };
+const documento = { id: 'DOC-01', espacioId: 'ESP-01', sha256: 'a'.repeat(64), fabricante: 'Fabricante de prueba', referencia: 'REF-01', estadoValidacion: 'PENDIENTE_VALIDACION' };
 const base = {
   id: 'DATO-01', datoRaizId: 'DATO-01', revision: 1, espacioId: 'ESP-01', proyectoId: 'PRO-01',
   documentoId: 'DOC-01', fabricante: 'Fabricante de prueba', referencia: 'REF-01', revisionDocumento: 'B',
@@ -20,6 +20,8 @@ assert.throws(() => validarDatoTecnico({ ...base, espacioId: 'ESP-02' }, context
 assert.throws(() => validarDatoTecnico({ ...base, proyectoId: 'PRO-02' }, contexto), /proyecto/);
 assert.throws(() => validarDatoTecnico({ ...base, documentoId: 'DOC-02' }, contexto), /documento de origen/);
 assert.throws(() => validarDatoTecnico({ ...base, ejecutable: true }, contexto), /no se ejecutan/);
+assert.throws(() => validarDatoTecnico({ ...base, fabricante: 'Fabricante distinto' }, contexto), /fabricante no coincide/);
+assert.throws(() => validarDatoTecnico({ ...base, referencia: 'REF-OTRA' }, contexto), /referencia no coincide/);
 assert.throws(() => validarDatoTecnico({ ...base, valor: Infinity }, contexto), /valor/);
 
 const aprobado = { ...base, estado: ESTADOS_DATO_TECNICO.APROBADO, validacion: { estado: 'APROBADA', responsable: 'Revisor de prueba', fecha: '2027-01-01' } };
