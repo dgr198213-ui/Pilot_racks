@@ -126,3 +126,23 @@
 - Las copias locales pasan a formato 3, incluyen los datos técnicos y mantienen importación de formatos 1 y 2. La importación comprueba esquema, ámbito, proyecto, documento y huella.
 - Se añaden 15 comprobaciones específicas de datos técnicos y CI comprueba la sintaxis del módulo.
 - Límite: el nombre del revisor es una declaración local, no autenticación. La auditoría no es inmutable. El motor y la CLI aún no consumen estos datos locales. No se emiten certificados.
+
+
+## 2027-01-01 — Datos técnicos bajo criterio profesional (v0.8.0)
+
+- Se rediseña `certificacion/datos-tecnicos.mjs`: fabricante, referencia, revisión, localizador, documento, unidad, condiciones y hash dejan de ser requisitos universales. Se mantienen los campos matemáticos y de ámbito que realmente necesita el registro.
+- Se incorporan estados declarativos de fuente (`VIGENTE`, `ANTIGUO`, `PENDIENTE`, `NO_VERIFICADO`, `NO_ESPECIFICADO`) y decisiones profesionales (`UTILIZAR`, `UTILIZAR_CON_RESERVAS`, `NO_UTILIZAR`). La decisión con reservas exige justificación.
+- Las fuentes antiguas, no verificadas, sin fabricante/referencia, con discrepancias o con hash distinto generan advertencias. No existe aprobación previa de Pilot_racks como condición de uso.
+- La interfaz permite registrar datos de ensayos, cálculos propios, tablas, bibliografía, mediciones y experiencia profesional, además de fuentes comerciales. El documento local es opcional.
+- Se elimina de la interfaz el flujo de “revisar y aprobar” como puerta de entrada al uso. La decisión se declara y conserva como responsabilidad profesional.
+- El motor experimental de viga realiza la operación con la resistencia introducida, aunque no exista evidencia documental estructurada. La falta o discrepancia de evidencia pasa a advertencias; los controles matemáticos de entradas permanecen.
+- Las copias locales pasan a formato 4; la importación admite formatos 1 a 4. Los archivos incluidos siguen sujetos a comprobación SHA-256; una discrepancia de hash entre el dato y el documento no elimina automáticamente el registro.
+- Se incorpora la categoría de proyecto “Fabricación propia / independiente”.
+- Se actualiza la caché del service worker a `pilot-racks-shell-v3`.
+
+### Límites pendientes
+
+- Verificar CI remoto y probar en navegador la creación, exportación e importación de datos sin fabricante ni documento.
+- Conectar de forma explícita los datos técnicos seleccionados al motor de cálculo de proyectos, preservando advertencias y decisiones.
+- Desarrollar módulos completos de caracterización de materiales, soldaduras, uniones, estabilidad, anclajes y cimentación/suelo.
+- No se ha habilitado emisión automática ni certificación legal.
