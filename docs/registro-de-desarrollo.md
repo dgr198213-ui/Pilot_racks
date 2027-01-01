@@ -87,3 +87,10 @@
 - Se añade validación del tipo de componente y de los campos opcionales de fabricante, referencia y ubicación.
 - Se amplían las pruebas automatizadas para comprobar el catálogo y rechazar tipos no reconocidos.
 - Se amplía GitHub Actions para comprobar sintaxis de módulos de navegador y service worker antes de las pruebas.
+
+
+### Aclaración de seguridad de almacenamiento local
+
+- IndexedDB no implica cifrado de datos en reposo. La protección depende de la cuenta y controles del dispositivo.
+- La aplicación no debe almacenar contraseñas, tokens ni claves privadas en los espacios de trabajo.
+- La transferencia entre dispositivos se realizará mediante copia exportada y custodia manual del usuario; no habrá sincronización remota por defecto.
