@@ -31,7 +31,8 @@ Este README es la memoria operativa persistente del repositorio. Antes de modifi
 - La aplicación se distribuye como sitio estático/PWA (GitHub Pages u otro hosting estático).
 - Los espacios, proyectos, documentos binarios, métodos, tablas, evidencias, resultados, informes, firmas y auditoría se guardan en el almacenamiento local del navegador/dispositivo del usuario.
 - La primera implementación usa IndexedDB en el origen de la aplicación. La persistencia duradera depende del navegador y del dispositivo; no se debe prometer que el navegador nunca borrará esos datos.
-- Se proporcionan copias de seguridad exportables/importables. El usuario debe guardar copias periódicas en otro soporte; no hay sincronización automática ni copia en servidores de Pilot_racks.
+- IndexedDB no cifra por sí mismo los datos a nivel de aplicación. La protección depende también de la cuenta y seguridad del dispositivo; cualquier persona con acceso al mismo perfil del navegador podría acceder a ellos.
+- Se proporcionan copias de seguridad exportables/importables. El usuario debe guardar copias periódicas en otro soporte; no hay sincronización automática ni copia en servidores de Pilot_racks. Para compartir un proyecto entre profesionales se deberá transferir manualmente una copia exportada y controlar su acceso fuera de Pilot_racks.
 - El service worker almacena en caché únicamente el shell estático de la aplicación. No intercepta ni transmite archivos de usuario a servicios externos.
 - No incorporar backend de datos, base de datos central, object storage remoto, cuentas obligatorias, telemetría, analítica, API de terceros ni IA remota para documentos en el producto base.
 - La futura extracción con IA, si se autoriza, debe ejecutarse localmente o ser una función externa explícita y desactivada por defecto, con explicación y consentimiento antes de transmitir datos.
@@ -146,6 +147,11 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - `escenarios/demo.json`: escenario de demostración.
 - `test/run.js`: pruebas del núcleo mecánico, agregación de estados, inventario y política de evidencias.
 - `.github/workflows/tests.yml`: CI para `npm test` y `npm run verify` en push y pull request.
+- `index.html`, `app/app.js`, `app/styles.css`: primera interfaz web local.
+- `app/local/almacen-local.js`: IndexedDB para espacios, proyectos, documentos y eventos locales.
+- `manifest.webmanifest`, `sw.js`: shell PWA y caché de recursos estáticos.
+- `certificacion/contratos-locales.js`: contratos de espacios, proyectos, documentos y copias.
+- `certificacion/tipos-componentes.js`: taxonomía neutral de componentes sin datos propietarios.
 - `docs/arquitectura.md`: arquitectura y límites actuales.
 - `docs/registro-de-desarrollo.md`: registro cronológico de cambios.
 
