@@ -32,7 +32,7 @@ assert.equal(consolidarValidaciones(validas).puedeEmitirCertificado, false);
 assert.equal(consolidarValidaciones([]).estado, 'BLOQUEADO');
 assert.equal(consolidarValidaciones(validas.map(v => v.tipo === 'ESTATICA' ? { ...v, estado: 'NO_CONFORME' } : v)).estado, 'BLOQUEADO');
 assert.equal(consolidarValidaciones(validas.map(v => v.tipo === 'DOCUMENTAL' ? { ...v, estado: 'SIN_EVIDENCIA' } : v)).estado, 'BLOQUEADO');
-assert.equal(consolidarValidaciones(validas.map(v => v.tipo === 'MONTAJE' ? { ...v, estado: 'NO_APLICABLE', justificacion: '' } : v)).estado, 'BLOQUEADO');
+assert.throws(() => consolidarValidaciones(validas.map(v => v.tipo === 'MONTAJE' ? { ...v, estado: 'NO_APLICABLE', justificacion: '' } : v)), /justificación/);
 assert.equal(consolidarValidaciones(validas.map(v => v.tipo === 'MONTAJE' ? { ...v, estado: 'NO_APLICABLE', justificacion: 'No aplica al alcance' } : v)).estado, 'PREPARADO_PARA_APROBACION');
 assert.throws(() => consolidarValidaciones([{ tipo: 'INSPECCION', estado: 'CONFORME' }]), /tipo/i);
 
