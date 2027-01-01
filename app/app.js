@@ -121,18 +121,23 @@ $('#importar').addEventListener('change', async event => {
   try {
     const copia = JSON.parse(await file.text());
     if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || copia.versionFormato !== 1 || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
-    const documentos = copia.documentos.map(doc => {
+    if (copia.proyectos.some(item => item.espacioId !== copia.espacio.id) || copia.documentos.some(item => item.espacioId !== copia.espacio.id) || copia.auditoria.some(item => item.espacioId !== copia.espacio.id)) throw new Error('La copia contiene registros asociados a otro espacio.');
+    const documentos = await Promise.all(copia.documentos.map(async doc => {
       const binario = atob(doc.contenidoBase64 || '');
       const datos = new Uint8Array(binario.length);
       for (let i = 0; i < binario.length; i++) datos[i] = binario.charCodeAt(i);
-      return { ...doc, blob: new Blob([datos], { type: doc.tipoMime || 'application/octet-stream' }) };
-    });
-    const db = await indexedDB.open('pilot-racks-local', 1);
+      const digest = await crypto.subtle.digest('SHA-256', datos);
+      const hash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+      if (hash !== String(doc.sha256 || '').toLowerCase()) throw new Error('SHA-256 incorrecto en el documento ' + (doc.nombre || doc.id));
+      const { contenidoBase64, ...metadata } = doc;
+      return { ...metadata, blob: new Blob([datos], { type: doc.tipoMime || 'application/octet-stream' }) };
+    }));
+    const db = indexedDB.open('pilot-racks-local', 1);
     db.onsuccess = () => {
       const tx = db.result.transaction(['espacios', 'proyectos', 'documentos', 'auditoria'], 'readwrite');
       tx.objectStore('espacios').put(copia.espacio);
       copia.proyectos.forEach(item => tx.objectStore('proyectos').put(item));
-      documentos.forEach(item => { const { contenidoBase64, ...doc } = item; tx.objectStore('documentos').put(doc); });
+      documentos.forEach(item => tx.objectStore('documentos').put(item));
       copia.auditoria.forEach(item => tx.objectStore('auditoria').put(item));
       tx.oncomplete = async () => { db.result.close(); espacioActivo = copia.espacio.id; await refrescar(); mensaje('Copia importada localmente. Comprueba los documentos y sus huellas antes de utilizarlos.', 'ok'); };
       tx.onerror = () => mensaje('No se pudo importar la copia: ' + tx.error, 'error');
