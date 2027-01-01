@@ -226,6 +226,7 @@ $('#formDatoTecnico').addEventListener('submit', async event => {
 });
 
 $('#proyectoCroquis').addEventListener('change', () => refrescarContenido());
+$('#proyectoExpediente').addEventListener('change', () => refrescarContenido());
 
 $('#formCroquis').addEventListener('submit', async event => {
   event.preventDefault();
@@ -294,7 +295,12 @@ $('#importar').addEventListener('change', async event => {
     const idsDocumentos = new Set(copia.documentos.map(item => item.id));
     for (const registro of copia.registrosExpediente) {
       validarRegistroExpediente(registro, { espacioId: copia.espacio.id, proyectoIds: idsProyectos, documentoIds: idsDocumentos });
+      for (const documentoId of registro.documentoIds || []) {
+        const documento = copia.documentos.find(item => item.id === documentoId);
+        if (documento?.proyectoId && documento.proyectoId !== registro.proyectoId) throw new Error('Un registro del expediente referencia un documento de otro proyecto.');
+      }
     }
+    for (const documento of copia.documentos) if (documento.proyectoId && !idsProyectos.has(documento.proyectoId)) throw new Error('Un documento está vinculado a un proyecto que no existe en la copia.');
     for (const dato of copia.datosTecnicos) {
       const doc = dato.documentoId ? copia.documentos.find(item => item.id === dato.documentoId) : null;
       if (dato.documentoId && !doc) throw new Error('La copia contiene un dato técnico asociado a un documento que no está incluido.');
