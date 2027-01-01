@@ -194,14 +194,17 @@ export function validarRegistroExpediente(registro, { espacioId, proyectoIds, do
   return true;
 }
 
-export function evaluarDocumentacionExpediente(documentos = []) {
+export function evaluarDocumentacionExpediente(documentos = [], proyectoId = null) {
   return DOCUMENTOS_BASE_EXPEDIENTE.map(requisito => {
-    const asociados = documentos.filter(documento => documento.categoria === requisito.id);
+    const delProyecto = documentos.filter(documento => documento.categoria === requisito.id && documento.proyectoId === proyectoId);
+    const compartidos = documentos.filter(documento => documento.categoria === requisito.id && !documento.proyectoId);
     return {
       ...requisito,
-      estado: asociados.length ? 'ARCHIVO_LOCALIZADO' : 'NO_LOCALIZADO_EN_BIBLIOTECA',
-      cantidad: asociados.length,
-      documentoIds: asociados.map(documento => documento.id)
+      estado: delProyecto.length ? 'ARCHIVO_VINCULADO_AL_PROYECTO' : compartidos.length ? 'ARCHIVO_COMPARTIDO_SIN_VINCULAR' : 'NO_LOCALIZADO_EN_BIBLIOTECA',
+      cantidad: delProyecto.length,
+      compartidos: compartidos.length,
+      documentoIds: delProyecto.map(documento => documento.id),
+      documentoCompartidoIds: compartidos.map(documento => documento.id)
     };
   });
 }
