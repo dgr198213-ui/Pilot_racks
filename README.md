@@ -20,8 +20,35 @@ Este README es la memoria operativa persistente del repositorio. Antes de modifi
 8. **Separación de responsabilidades:** una extracción documental, una comprobación aislada y un dictamen técnico son niveles distintos. No presentarlos como equivalentes.
 9. **Preservación:** conservar intactos los archivos fuente aportados. Las adaptaciones se realizan en archivos nuevos o módulos separados y se documentan.
 10. **Seguridad documental:** este repositorio es público temporalmente para facilitar la visualización y publicación mediante GitHub Pages. El usuario prevé cambiarlo a privado más adelante; no cambiar la visibilidad sin autorización expresa. En ningún caso se deben subir aquí materiales propietarios de fabricantes, normas completas, manuales, tablas de cálculo, capacidades, informes de clientes ni documentación técnica protegida. Que el repositorio pase a privado no concede derechos de reproducción o redistribución.
-11. **Producto independiente y multiusuario:** el objetivo es que un ingeniero independiente pueda utilizar su propio espacio de trabajo, aportar sus propios manuales, tablas de cálculo y evidencias, configurar una instalación y obtener resultados e informes técnicos trazables. Los datos y documentos de cada usuario deben quedar aislados y bajo sus permisos; el proyecto no debe distribuir bibliotecas propietarias de fabricantes.
+11. **Local-first, sin custodia central:** todos los datos de trabajo de cada persona (espacios, proyectos, documentos, métodos, tablas, evidencias, configuraciones, resultados, informes, firmas y auditoría) se almacenan en el ordenador/dispositivo del propio usuario. No existe backend de datos, base de datos central, almacenamiento documental en nube ni cuenta obligatoria. GitHub Pages distribuye exclusivamente los archivos estáticos de la aplicación y sus actualizaciones.
+12. **Independencia de fabricantes:** no hay catálogo técnico cerrado ni biblioteca precargada de fabricante. La aplicación proporciona únicamente categorías neutrales de componentes; cada profesional incorpora los datos y documentos de los que tenga derecho de uso.
+13. **Privacidad por diseño:** no añadir analítica, telemetría, sincronización remota, API externa ni carga de documentos a servicios de IA. Cualquier futura función que implique salida de datos del dispositivo requiere decisión explícita, consentimiento informado y diseño separado; no forma parte del producto base.
 
+## Arquitectura local-first obligatoria (decisión 2027-01-01)
+
+**Esta decisión sustituye cualquier referencia anterior a backend multiusuario, almacenamiento privado remoto o aislamiento mediante servidor.** Pilot_racks no custodia datos de usuarios.
+
+- La aplicación se distribuye como sitio estático/PWA (GitHub Pages u otro hosting estático).
+- Los espacios, proyectos, documentos binarios, métodos, tablas, evidencias, resultados, informes, firmas y auditoría se guardan en el almacenamiento local del navegador/dispositivo del usuario.
+- La primera implementación usa IndexedDB en el origen de la aplicación. La persistencia duradera depende del navegador y del dispositivo; no se debe prometer que el navegador nunca borrará esos datos.
+- Se proporcionan copias de seguridad exportables/importables. El usuario debe guardar copias periódicas en otro soporte; no hay sincronización automática ni copia en servidores de Pilot_racks.
+- El service worker almacena en caché únicamente el shell estático de la aplicación. No intercepta ni transmite archivos de usuario a servicios externos.
+- No incorporar backend de datos, base de datos central, object storage remoto, cuentas obligatorias, telemetría, analítica, API de terceros ni IA remota para documentos en el producto base.
+- La futura extracción con IA, si se autoriza, debe ejecutarse localmente o ser una función externa explícita y desactivada por defecto, con explicación y consentimiento antes de transmitir datos.
+- La aplicación debe funcionar sin conexión después de cargar su shell y no depender de conectividad para consultar/editar datos locales.
+- Los datos de fabricantes los aporta el profesional. El producto solo incorpora una taxonomía neutral de componentes sin capacidades ni dimensiones propietarias.
+
+**Límite técnico:** IndexedDB guarda datos en el dispositivo, dentro del perfil/origen del navegador; no equivale a una carpeta ordinaria visible del sistema de archivos. Si se borra el almacenamiento del navegador o se pierde el dispositivo, pueden perderse datos. La copia de seguridad local exportada es obligatoria para uso profesional. En fases posteriores se puede añadir acceso a carpeta local mediante APIs del navegador, manteniendo siempre la opción de copia/exportación y sin enviar datos a servidores.
+
+### Primera interfaz implementada
+
+- `index.html`: interfaz de espacios, proyectos y biblioteca documental.
+- `app/local/almacen-local.js`: IndexedDB local para espacios, proyectos, documentos binarios y eventos de auditoría.
+- `app/app.js`: flujo de creación, carga, listado, descarga, exportación e importación.
+- `manifest.webmanifest` y `sw.js`: instalación PWA y caché del shell estático.
+- `certificacion/contratos-locales.js`: contratos de datos locales comprobables desde Node.
+- Los documentos recién cargados se etiquetan `PENDIENTE_VALIDACION`. SHA-256 comprueba integridad del archivo, no autenticidad ni validez técnica.
+- La importación de copias verifica SHA-256 antes de guardar. La emisión de certificados sigue bloqueada.
 ## 2. Alcance funcional previsto
 
 ### 2.1 Evidencias y documentación
@@ -67,7 +94,7 @@ Este README es la memoria operativa persistente del repositorio. Antes de modifi
 
 El producto final no debe depender de una biblioteca de fabricante precargada ni de que el titular de la aplicación suministre los datos técnicos. Cada ingeniero debe poder:
 
-- Crear y gestionar su espacio de trabajo y sus proyectos/instalaciones.
+- Crear y gestionar uno o varios espacios de trabajo y sus proyectos/instalaciones, almacenados localmente en su dispositivo.
 - Incorporar sus propios manuales, tablas de cálculo, fichas, informes de ensayo y demás evidencias para las que tenga derecho de uso.
 - Registrar sus propias hojas o métodos de cálculo, con versión, unidades, hipótesis, ámbito de aplicación, autoría y pruebas de validación.
 - Introducir la geometría, cargas, condiciones de uso, equipos de manutención y configuración real de la instalación.
@@ -102,9 +129,9 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - Repositorio: `dgr198213-ui/Pilot_racks`.
 - Rama de trabajo: `main`.
 - Visibilidad comprobada: pública. No cambiarla sin autorización expresa.
-- Versión declarada en `package.json`: `0.4.0`.
+- Versión declarada en `package.json`: `0.5.0`.
 - Entorno: Node.js 18 o superior; no hay dependencias externas declaradas.
-- No existe despliegue de aplicación confirmado.
+- Existe una primera interfaz web estática en la raíz (`index.html`, `app/`) con almacenamiento local IndexedDB, espacios, proyectos, documentos y copia JSON. El despliegue GitHub Pages debe comprobarse por separado.
 - GitHub Actions está configurado; los resultados de cada ejecución deben comprobarse en la página de Actions.
 - La ejecución remota de CI debe citarse por commit y resultado; no confundir un run anterior con el estado del último commit.
 
@@ -189,7 +216,7 @@ Implementar de forma incremental y con pruebas independientes: largueros; bastid
 3. Resolver estados por regla y agregarlos sin ocultar bloqueos.
 4. Añadir auditoría, control de cambios e informes reproducibles.
 5. Mantener deshabilitada la emisión certificable hasta completar y revisar el alcance de validación.
-6. Diseñar espacios de trabajo y proyectos aislados por usuario/organización, control de acceso, almacenamiento privado y exportación controlada de datos.
+6. Completar la gestión local de espacios/proyectos, validación de integridad de copias, exportación/importación y recuperación ante pérdida de dispositivo. No crear autenticación ni almacenamiento remoto.
 7. Incorporar perfil profesional del firmante, flujo de revisión y dos modalidades separadas: firma manuscrita/digitalizada y firma electrónica verificable.
 
 ## 7. Política implementada de evidencias
@@ -198,7 +225,7 @@ El registro `evidencias/registro.json` está vacío de forma intencionada. Cada 
 
 La función SHA-256 solo compara los bytes que se le entregan con la huella registrada; no prueba autenticidad, autoría ni validez técnica. El núcleo mecánico exige que esa comparación se ejecute antes de utilizar la evidencia. `validarRegistroEvidencias` rechaza IDs duplicados y registros mal formados.
 
-**Límite de confianza:** el prototipo comprueba que el registro declara una aprobación y un responsable, pero todavía no autentica al aprobador ni protege el registro frente a cambios no autorizados. No usarlo como flujo real de aprobación hasta incorporar autenticación, permisos, persistencia protegida y auditoría. La CLI no acepta objetos de evidencia embebidos en escenarios. Todavía no existe almacenamiento documental ni interfaz de carga/validación.
+**Límite de confianza:** el prototipo comprueba que el registro declara una aprobación y un responsable, pero todavía no autentica al aprobador ni protege el registro frente a cambios no autorizados. No usarlo como flujo real de aprobación hasta incorporar autenticación, permisos, persistencia protegida y auditoría. La CLI no acepta objetos de evidencia embebidos en escenarios. La interfaz local inicial permite cargar documentos en IndexedDB, calcular SHA-256, listarlos y descargarlos. Todavía no existe un flujo completo de validación técnica; el estado inicial de cada documento es `PENDIENTE_VALIDACION`.
 
 `comprobarComponentesObligatorios` impide que una instalación vacía o con componentes requeridos ausentes avance como conforme. Incluso con todos los componentes presentes, devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, porque el inventario no sustituye las verificaciones estructurales.
 
