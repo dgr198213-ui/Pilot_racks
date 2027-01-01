@@ -100,6 +100,20 @@ async function iniciarPanelHallazgos() {
     await cargarOpciones();
   });
   await cargarOpciones();
+  const listaProyectos = document.querySelector('#proyectos');
+  if (listaProyectos) {
+    const observer = new MutationObserver(async () => {
+      const espacioId = document.querySelector('#espacioActivo')?.value;
+      if (!espacioId) return;
+      const seleccionado = $('proyectoHallazgo').value;
+      const nuevos = await almacen.listarProyectos(espacioId);
+      $('proyectoHallazgo').replaceChildren();
+      nuevos.forEach(item => $('proyectoHallazgo').add(new Option(item.nombre, item.id)));
+      if (nuevos.some(item => item.id === seleccionado)) $('proyectoHallazgo').value = seleccionado;
+      await cargarOpciones();
+    });
+    observer.observe(listaProyectos, { childList: true, subtree: true });
+  }
   $('formHallazgo').addEventListener('submit', async event => {
     event.preventDefault();
     try {
