@@ -43,9 +43,9 @@ La función mecánica ya no acepta el booleano `evidencia_validada` como autoriz
 
 La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIGENTE_VALIDADA`, la validación humana está `APROBADA`, existe responsable y fecha de aprobación, el fabricante y la referencia coinciden exactamente, la evidencia está vigente en la fecha de evaluación y se aporta el contenido documental para verificar que su SHA-256 coincide con el registro. Si no se aporta contenido o el hash no coincide, el uso queda bloqueado. Una aprobación posterior a la fecha evaluada también bloquea el uso. Los errores estructurales bloquean por defecto.
 
-`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. `validarRegistroEvidencias` valida el contenedor y rechaza identificadores duplicados. El módulo no descarga ni almacena documentos; la conexión con almacenamiento documental queda pendiente. El contenido debe aportarse a la función para comprobar la huella antes de permitir su uso. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
+`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. `validarRegistroEvidencias` valida el contenedor y rechaza identificadores duplicados. El módulo de evidencias no descarga ni almacena documentos por sí mismo; la interfaz local conserva los archivos en IndexedDB. La integración que permita resolver el documento binario desde su ID local y comprobar su hash dentro del motor todavía está pendiente. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
 
-**Límite de confianza actual:** el código comprueba los campos de aprobación declarados en el registro, pero todavía no autentica al responsable ni protege el registro frente a modificaciones no autorizadas. Por tanto, la aprobación humana es un metadato comprobado sintácticamente, no un control de identidad/autoridad implantado. No usar este prototipo como flujo real de aprobación hasta incorporar persistencia protegida, autenticación, permisos y auditoría inmutable.
+**Límite de confianza actual:** el código comprueba los campos de aprobación declarados en el registro, pero todavía no autentica al responsable ni protege el registro frente a modificaciones no autorizadas. Por tanto, la aprobación humana es un metadato comprobado sintácticamente, no un control de identidad/autoridad implantado. No usar este prototipo como flujo real de aprobación hasta incorporar validación humana explícita y auditoría verificable local. No se añadirá autenticación central ni backend.
 
 ## Inventario de componentes obligatorios
 
@@ -59,7 +59,7 @@ La agregación de estados en `certificacion/estados.js` devuelve `SIN_EVIDENCIA`
 
 ## Integración CLI y registro
 
-La CLI carga y valida `evidencias/registro.json`. Cuando un escenario aporta `evidencia_id`, la evidencia se resuelve exclusivamente contra ese registro; no se acepta un objeto de evidencia embebido en el escenario. La CLI todavía no carga el documento binario asociado, por lo que pasa contenido nulo y la política bloquea el uso de cualquier evidencia hasta que se integre almacenamiento documental seguro.
+La CLI carga y valida `evidencias/registro.json`. Cuando un escenario aporta `evidencia_id`, la evidencia se resuelve exclusivamente contra ese registro; no se acepta un objeto de evidencia embebido en el escenario. La CLI todavía no accede al documento binario guardado en IndexedDB, por lo que pasa contenido nulo y la política bloquea el uso de cualquier evidencia. La conexión entre CLI/motor y repositorio documental local sigue pendiente.
 
 ## Arquitectura de persistencia local-first
 
@@ -75,3 +75,7 @@ GitHub Pages sirve archivos estáticos. El service worker (`sw.js`) cachea el sh
 - La copia importada valida que los registros pertenezcan al mismo espacio y verifica SHA-256 de cada archivo antes de escribir.
 - El hash no autentica el origen ni aprueba técnicamente el documento.
 - La primera interfaz no constituye todavía un gestor documental completo, ni un motor de cálculo certificador.
+
+## Taxonomía neutral de componentes
+
+`certificacion/tipos-componentes.js` define clases neutrales (estructura, conexiones, apoyos, protecciones, accesorios, dinámica, entreplanta y seguridad). No incluye geometrías, materiales, resistencias, capacidades, referencias comerciales ni compatibilidades. Cada instalación podrá asignar fabricante/referencia aportados por el usuario a cada elemento.
