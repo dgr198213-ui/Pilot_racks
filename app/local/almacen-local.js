@@ -365,6 +365,12 @@ export async function iniciarAlmacenLocal() {
       const justificacion = String(datos.justificacion || '').trim();
       if (!tipos.includes(tipo) || !estados.includes(estado)) throw new Error('Tipo o estado de validación no reconocido.');
       if (estado === 'NO_APLICABLE' && !justificacion) throw new Error('Una validación no aplicable requiere justificación.');
+      if (estado === 'CONFORME' && (!String(datos.alcance || '').trim() || !String(datos.criterios || '').trim() || !String(datos.resultado || '').trim())) {
+        throw new Error('Para declarar una validación conforme debes documentar alcance, criterios aplicados y resultado.');
+      }
+      if (estado === 'NO_CONFORME' && !String(datos.resultado || '').trim()) {
+        throw new Error('Una validación no conforme debe describir el resultado desfavorable.');
+      }
       const documentoIds = [...new Set((datos.documentoIds || []).map(value => String(value).trim()).filter(Boolean))];
       for (const documentoId of documentoIds) {
         const doc = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
