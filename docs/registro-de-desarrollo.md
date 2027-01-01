@@ -186,4 +186,4 @@
 - Los registros son fichas estructuradas y estados declarativos; no se generan aún PDF/Word normalizados, no hay firma electrónica ni autenticación de firmante y no se emiten certificados.
 - La revisión de suficiencia documental y la decisión de aplicabilidad siguen siendo del profesional.
 - Debe probarse en navegador la migración IndexedDB v3→v4 y la exportación/importación de una copia formato 6 con binarios y registros enlazados.
-- Debe ejecutarse CI para el último commit antes de merge; no se ha fusionado ni desplegado.
+- CI run `53196107974` para el commit `0f599ffe1f04521c1dae7f86b5f09af8a09c953d` terminó con éxito: sintaxis de módulos, `npm test` y `npm run verify`. La prueba manual en navegador sigue pendiente; no se ha fusionado ni desplegado.
