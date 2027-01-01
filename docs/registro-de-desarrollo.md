@@ -114,3 +114,15 @@
 - La capa de almacenamiento local comprueba que el documento opcional asociado a un método o componente existe y pertenece al espacio activo.
 - La importación de copias comprueba que métodos y componentes apuntan a proyectos existentes de esa misma copia y que los documentos asociados están incluidos.
 - Se corrige el identificador de categoría de ménsula para usar el ID neutral `mensula` sin tilde.
+
+
+## 2027-01-01 — Datos técnicos trazables y revisión local (v0.7.0)
+
+- Se incorpora `certificacion/datos-tecnicos.mjs` con contrato estricto para datos vinculados a documento, revisión, localizador, fabricante/referencia, valor/unidad y condiciones.
+- IndexedDB migra de versión 2 a 3 y añade `datosTecnicos`, indexado por espacio, proyecto, documento y raíz de revisión.
+- La interfaz registra datos como pendientes; no existe extracción IA integrada ni aprobación automática.
+- La aprobación vuelve a calcular SHA-256 sobre el Blob local, comprueba los metadatos de fabricante/referencia cuando están declarados en el documento y registra responsable/fecha/huella en el dato y en auditoría local.
+- Las revisiones nuevas conservan el registro anterior y enlazan con `datoRaizId`; los datos no son ejecutables.
+- Las copias locales pasan a formato 3, incluyen los datos técnicos y mantienen importación de formatos 1 y 2. La importación comprueba esquema, ámbito, proyecto, documento y huella.
+- Se añaden 15 comprobaciones específicas de datos técnicos y CI comprueba la sintaxis del módulo.
+- Límite: el nombre del revisor es una declaración local, no autenticación. La auditoría no es inmutable. El motor y la CLI aún no consumen estos datos locales. No se emiten certificados.
