@@ -147,3 +147,23 @@
 - Conectar de forma explícita los datos técnicos seleccionados al motor de cálculo de proyectos, preservando advertencias y decisiones.
 - Desarrollar módulos completos de caracterización de materiales, soldaduras, uniones, estabilidad, anclajes y cimentación/suelo.
 - No se ha habilitado emisión automática ni certificación legal.
+
+
+## 2027-01-01 — Croquis y evidencias gráficas locales (v0.9.0)
+
+- Se incorpora `certificacion/croquis.mjs` para reconocer formatos admitidos y validar metadatos, huella y asociaciones.
+- Se amplía el almacén documental existente; no se crea un segundo almacén de binarios. Los croquis se guardan en IndexedDB como documentos de categoría `CROQUIS`.
+- Formatos reconocidos: PDF, JPG/JPEG, PNG, WebP y HEIC/HEIF. No se convierte ni modifica el archivo original.
+- Cada registro requiere proyecto y admite componente opcional del mismo proyecto. Conserva título, identificador, revisión, autor/procedencia declarados, referencias, observaciones y etiquetas.
+- La interfaz muestra miniaturas locales para JPG/JPEG, PNG y WebP y permite descargar el original sin modificaciones. PDF y HEIC/HEIF se conservan aunque la previsualización dependa del dispositivo.
+- Las referencias, cotas y mediciones se registran como texto independiente; no se implementa dibujo sobre la imagen ni edición CAD.
+- Las copias locales pasan a formato 5. Los binarios y metadatos se exportan dentro de la colección documental; la importación mantiene compatibilidad con formatos 1–4, valida asociaciones y verifica SHA-256.
+- Se actualiza el shell PWA a `pilot-racks-shell-v4` e incluye el módulo de contrato de croquis.
+- Se añade `test/croquis.mjs` para formatos admitidos, discrepancias MIME/extensión, metadatos y asociaciones. La verificación remota de CI debe confirmarse para el último commit antes de considerar terminado este incremento.
+
+### Límites pendientes
+
+- La miniatura no constituye una lectura técnica ni una medición calibrada. No hay reconocimiento automático de elementos ni extracción de cotas.
+- Todavía no existe un modelo general de anotaciones estructuradas con coordenadas, capas o relaciones con resultados; las referencias se guardan como texto.
+- La integración de croquis en informes/expedientes técnicos queda pendiente.
+- Debe realizarse prueba manual en navegador real para carga, miniaturas, descarga, exportación e importación con imágenes y PDF.
