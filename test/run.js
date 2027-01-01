@@ -30,6 +30,28 @@ const missing = comprobarVigaBiapoyadaUDL({ luz_mm: 2700, carga_lineal_N_mm: 12,
 assert.equal(missing.estado, ESTADOS.REQUIERE_JUSTIFICACION_INGENIERO);
 assert.equal(missing.vinculante, false);
 assert.ok(missing.advertencias.some(item => item.includes('No se ha asociado una evidencia documental')));
+const resistenciaArtesanal = {
+  id: 'DATO-RES-ART-001', valor: 12.5, unidad: 'kN·m', origen: 'ENSAYO',
+  estadoFuente: 'NO_VERIFICADO', fabricante: '', documentoId: null,
+  condiciones: 'Ensayo de caracterización del material del taller',
+  decisionProfesional: { decision: 'UTILIZAR', justificacion: 'Ensayo revisado y considerado representativo por el ingeniero.' }
+};
+const calculoArtesanal = comprobarVigaBiapoyadaUDL({
+  luz_mm: 2700, carga_lineal_N_mm: 12, datoTecnico: resistenciaArtesanal
+});
+assert.equal(calculoArtesanal.resultados.resistencia_momento_Nmm, 12500000);
+assert.equal(calculoArtesanal.trazabilidad.dato_tecnico_id, 'DATO-RES-ART-001');
+assert.ok(calculoArtesanal.advertencias.some(item => item.includes('no tiene documento local')));
+const datoDescartado = comprobarVigaBiapoyadaUDL({
+  luz_mm: 2700, carga_lineal_N_mm: 12,
+  datoTecnico: { ...resistenciaArtesanal, decisionProfesional: { decision: 'NO_UTILIZAR' } }
+});
+assert.equal(datoDescartado.resultados, null);
+assert.throws(() => comprobarVigaBiapoyadaUDL({
+  luz_mm: 2700, carga_lineal_N_mm: 12,
+  datoTecnico: { ...resistenciaArtesanal, unidad: 'kg' }
+}), /Unidad de momento no reconocida/);
+
 const ok = comprobarVigaBiapoyadaUDL({ ...datosMecanicos, luz_mm: 2700, carga_lineal_N_mm: 12, resistencia_momento_Nmm: 12000000 });
 assert.equal(ok.estado, ESTADOS.REQUIERE_JUSTIFICACION_INGENIERO);
 assert.equal(ok.resultados.momento_maximo_Nmm, 10935000);
