@@ -1,0 +1,11 @@
+{
+  "name": "pilot-racks",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Motor determinista y trazable de evaluación técnica de estanterías industriales",
+  "scripts": {
+    "test": "node test/run.js",
+    "verify": "node certificacion/cli.js escenarios/demo.json"
+  },
+  "engines": { "node": ">=18" }
+}
