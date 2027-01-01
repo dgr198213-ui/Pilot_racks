@@ -40,6 +40,44 @@
       </div>
       <div class="columnas">
         <section class="panel">
+          <h2>Componentes de la instalación</h2>
+          <p>Registra los elementos que forman parte del proyecto. Los datos del fabricante son aportados por ti; el registro no demuestra capacidad ni compatibilidad.</p>
+          <form id="formComponente" class="formulario">
+            <label>Proyecto<select id="proyectoComponente" required></select></label>
+            <label>Tipo genérico<select id="tipoComponente" required>
+              <option value="bastidor">Bastidor / marco</option><option value="montante">Montante / pilar</option><option value="larguero">Larguero / viga</option><option value="arriostramiento">Arriostramiento / tirante</option><option value="travesano">Travesaño</option><option value="union">Unión / conector</option><option value="fijacion">Tornillería / fijación</option><option value="anclaje">Anclaje</option><option value="placa_base">Placa base / apoyo</option><option value="ménsula">Ménsula / brazo</option><option value="bandeja">Bandeja / estante</option><option value="panel">Panel / cerramiento</option><option value="carril">Carril / guía</option><option value="rodillo">Rodillo / rueda</option><option value="carro">Carro / elemento móvil</option><option value="freno">Freno / amortiguador</option><option value="proteccion">Protección / defensa</option><option value="barandilla">Barandilla / seguridad</option><option value="escalera">Escalera / acceso</option><option value="sensor">Sensor / detección</option><option value="accionamiento">Accionamiento / mando</option><option value="puerta">Puerta / cierre</option><option value="soporte">Soporte / accesorio</option><option value="otro">Otro</option>
+            </select></label>
+            <label>Nombre descriptivo<input id="nombreComponente" required maxlength="160" placeholder="Ej. Bastidor de alineación A"></label>
+            <label>Fabricante (opcional)<input id="fabricanteComponente" maxlength="160"></label>
+            <label>Referencia exacta (opcional)<input id="referenciaComponente" maxlength="160"></label>
+            <label>Ubicación en la instalación<input id="ubicacionComponente" maxlength="160" placeholder="Ej. Módulo 1, nivel 2"></label>
+            <label>Documento de origen<select id="documentoComponente"><option value="">Sin documento asociado</option></select></label>
+            <label>Notas<textarea id="notasComponente" rows="2" maxlength="1000"></textarea></label>
+            <button type="submit">Guardar componente local</button>
+          </form>
+          <h3>Inventario del espacio</h3><div id="componentes" class="lista"></div>
+        </section>
+        <section class="panel">
+          <h2>Métodos de cálculo propios</h2>
+          <p>Registra el método, su alcance, entradas y procedimiento. Se conserva como borrador pendiente; no se ejecuta código ni fórmulas introducidas como texto.</p>
+          <form id="formMetodo" class="formulario">
+            <label>Proyecto<select id="proyectoMetodo" required></select></label>
+            <label>Nombre del método<input id="nombreMetodo" required maxlength="160" placeholder="Ej. Verificación de larguero"></label>
+            <label>Disciplina<select id="disciplinaMetodo"><option>Estructural</option><option>Geometría y holguras</option><option>Estabilidad</option><option>Uniones y anclajes</option><option>Operación y seguridad</option><option>Otra</option></select></label>
+            <label>Versión<input id="versionMetodo" required maxlength="40" value="1.0"></label>
+            <label>Objetivo<textarea id="objetivoMetodo" rows="2" maxlength="1000"></textarea></label>
+            <label>Alcance y condiciones de aplicación<textarea id="alcanceMetodo" rows="3" maxlength="2000"></textarea></label>
+            <label>Entradas requeridas y unidades<textarea id="entradasMetodo" rows="3" maxlength="2000" placeholder="Variable — unidad — origen requerido"></textarea></label>
+            <label>Procedimiento / formulación documentada<textarea id="procedimientoMetodo" rows="4" maxlength="4000"></textarea></label>
+            <label>Limitaciones y exclusiones<textarea id="limitacionesMetodo" rows="2" maxlength="2000"></textarea></label>
+            <label>Documento de origen<select id="documentoMetodo"><option value="">Sin documento asociado</option></select></label>
+            <button type="submit">Guardar método local</button>
+          </form>
+          <h3>Métodos registrados</h3><div id="metodos" class="lista"></div>
+        </section>
+      </div>
+      <div class="columnas">
+        <section class="panel">
           <h2>Nuevo proyecto</h2>
           <form id="formProyecto" class="formulario">
             <label>Nombre del proyecto<input id="nombreProyecto" required maxlength="160"></label>
@@ -64,7 +102,7 @@
       </div>
     </section>
     <section class="aviso">
-      <strong>Estado del producto:</strong> esta primera interfaz implementa almacenamiento local de espacios, proyectos y documentos, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
+      <strong>Estado del producto:</strong> esta versión incorpora espacios, proyectos, documentos, inventario de componentes y registro de métodos propios en almacenamiento local, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
     </section>
   </main>
   <footer><span>Pilot_racks · Aplicación local</span><span>Sin cuentas ni almacenamiento central de proyectos</span></footer>
