@@ -89,7 +89,7 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - `certificacion/evidencias.js`: estructura, validación de metadatos, política de uso por vigencia/fabricante/referencia y comprobación SHA-256.
 - `certificacion/componentes.js`: bloqueo de inventarios vacíos o incompletos.
 - `evidencias/registro.json`: plantilla de registro vacía, sin datos de fabricante inventados.
-- `certificacion/estructuras.js`: función experimental `comprobarVigaBiapoyadaUDL` para viga biapoyada con carga uniformemente distribuida.
+- `certificacion/estructuras.js`: función experimental `comprobarVigaBiapoyadaUDL` para viga biapoyada con carga uniformemente distribuida; ahora exige evidencia aprobada, vigente, coincidente y con SHA-256 verificado.
 - `certificacion/cli.js`: entrada CLI para el escenario demo.
 - `escenarios/demo.json`: escenario de demostración.
 - `test/run.js`: pruebas del núcleo mecánico, agregación de estados, inventario y política de evidencias.
@@ -99,7 +99,7 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 
 ### Límite del cálculo existente
 
-El módulo de viga calcula `Mmax = q·L²/8`, `R = q·L/2` y la utilización frente a una resistencia aportada. Si no hay evidencia identificada y validada devuelve `SIN_EVIDENCIA`. Si la utilización supera 1 devuelve `NO_CONFORME` para el modelo introducido. Si no supera 1 devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, nunca `CONFORME`, y mantiene `vinculante=false`.
+El módulo de viga calcula `Mmax = q·L²/8`, `R = q·L/2` y la utilización frente a una resistencia aportada. Ya no acepta `evidencia_validada: true` como atajo: requiere el registro de evidencia, fabricante/referencia, fecha y bytes/contenido documental para verificar SHA-256. Si falta evidencia, no coincide, está fuera de vigencia, no está aprobada o el hash no coincide, devuelve `SIN_EVIDENCIA`. Si la utilización supera 1 devuelve `NO_CONFORME` para el modelo introducido. Si no supera 1 devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, nunca `CONFORME`, y mantiene `vinculante=false`.
 
 Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre flecha, pandeo lateral, estabilidad global, uniones, interacción de esfuerzos, imperfecciones, combinaciones, factores parciales, placas base, anclajes o suelo. La resistencia es un dato de entrada cuya evidencia debe validarse mediante la futura capa documental.
 
@@ -169,7 +169,7 @@ Implementar de forma incremental y con pruebas independientes: largueros; bastid
 
 El registro `evidencias/registro.json` está vacío de forma intencionada. Cada evidencia futura debe contener fabricante y referencia exactos, documento y revisión, SHA-256, estado, aprobación humana y fechas de vigencia. `evaluarUsoEvidencia` deniega el uso salvo que el registro sea estructuralmente válido, esté en `VIGENTE_VALIDADA`, tenga validación `APROBADA` con responsable y fecha, coincida exactamente con fabricante/referencia y esté vigente en la fecha evaluada. Una aprobación posterior a la fecha de evaluación también bloquea el uso.
 
-La función SHA-256 solo compara los bytes que se le entregan con la huella registrada; no prueba autenticidad, autoría ni validez técnica. Todavía no existe almacenamiento documental ni flujo de carga/validación desde interfaz.
+La función SHA-256 solo compara los bytes que se le entregan con la huella registrada; no prueba autenticidad, autoría ni validez técnica. El núcleo mecánico exige que esa comparación se ejecute antes de utilizar la evidencia. Todavía no existe almacenamiento documental ni flujo de carga/validación desde interfaz.
 
 `comprobarComponentesObligatorios` impide que una instalación vacía o con componentes requeridos ausentes avance como conforme. Incluso con todos los componentes presentes, devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, porque el inventario no sustituye las verificaciones estructurales.
 
