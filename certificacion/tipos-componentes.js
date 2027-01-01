@@ -32,6 +32,23 @@ const TIPOS_COMPONENTES = Object.freeze([
   { id: 'barandilla', nombre: 'Barandilla', familia: 'seguridad' },
   { id: 'rodapie', nombre: 'Rodapié', familia: 'seguridad' },
   { id: 'retenedor', nombre: 'Retenedor / seguro', familia: 'seguridad' },
+  { id: 'mensula', nombre: 'Ménsula / brazo de carga', familia: 'soportes' },
+  { id: 'bandeja', nombre: 'Bandeja / estante', familia: 'superficies' },
+  { id: 'panel', nombre: 'Panel / cerramiento', familia: 'cerramientos' },
+  { id: 'carro', nombre: 'Carro / elemento móvil', familia: 'movimiento' },
+  { id: 'freno', nombre: 'Freno / amortiguador', familia: 'movimiento' },
+  { id: 'fijacion', nombre: 'Fijación / tornillería', familia: 'conexiones' },
+  { id: 'soporte', nombre: 'Soporte / accesorio', familia: 'accesorios' },
+  { id: 'sensor', nombre: 'Sensor / detección', familia: 'control' },
+  { id: 'accionamiento', nombre: 'Accionamiento / mando', familia: 'control' },
+  { id: 'puerta', nombre: 'Puerta / cierre', familia: 'cerramientos' },
+  { id: 'escalera', nombre: 'Escalera / acceso', familia: 'accesos' },
+  { id: 'barandilla', nombre: 'Barandilla / protección de borde', familia: 'seguridad' },
+  { id: 'rodamiento', nombre: 'Rodamiento / eje', familia: 'movimiento' },
+  { id: 'tensor', nombre: 'Tensor / varillaje', familia: 'estructura' },
+  { id: 'cubierta', nombre: 'Cubierta / remate', familia: 'cerramientos' },
+  { id: 'ventilacion', nombre: 'Ventilación', familia: 'control' },
+  { id: 'drenaje', nombre: 'Retención / drenaje', familia: 'seguridad' },
   { id: 'otro', nombre: 'Otro elemento', familia: 'otros' }
 ]);
 
