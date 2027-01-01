@@ -159,7 +159,7 @@
 - Las referencias, cotas y mediciones se registran como texto independiente; no se implementa dibujo sobre la imagen ni edición CAD.
 - Las copias locales pasan a formato 5. Los binarios y metadatos se exportan dentro de la colección documental; la importación mantiene compatibilidad con formatos 1–4, valida asociaciones y verifica SHA-256.
 - Se actualiza el shell PWA a `pilot-racks-shell-v4` e incluye el módulo de contrato de croquis.
-- Se añade `test/croquis.mjs` para formatos admitidos, discrepancias MIME/extensión, metadatos y asociaciones. CI remoto: run 53188073006 para el commit 24bf7641df633bb2dd009c61aa122f2e298f8207 completó con éxito el workflow de pruebas. Los cambios posteriores en el test y el paso de sintaxis requieren confirmar la nueva ejecución.
+- Se añade `test/croquis.mjs` para formatos admitidos, discrepancias MIME/extensión, metadatos y asociaciones. CI remoto: run 53188073006 para el commit 24bf7641df633bb2dd009c61aa122f2e298f8207 completó con éxito el workflow de pruebas. El run `53188280394` para el commit `cbe03a27acc579bed304eebb9a7e4a27a63c95cb` completó con éxito: sintaxis de módulos, `npm test` y `npm run verify`.
 
 ### Límites pendientes
 
