@@ -310,3 +310,10 @@ Se incorpora un primer modelo local de expediente por proyecto. Incluye checklis
 La checklist distingue archivos vinculados al proyecto, documentos en biblioteca compartida y documentos no localizados en la biblioteca local. La presencia de un archivo no se interpreta como suficiencia ni conformidad. La aplicación no marca automáticamente validaciones como conformes, no acredita personas/organismos, no firma y no emite certificados. Los estados de registro son declarativos.
 
 Los criterios codificados incluyen inspección al menos cada 12 meses; cobertura del 100% en almacenes manuales; cobertura mínima anual del 20% y ciclo completo de 60 meses en automáticos; actuación sobre riesgo ámbar dentro de cuatro semanas y descarga/aislamiento inmediato para riesgo rojo. La aplicación no clasifica daños automáticamente sin las mediciones y límites normativos aplicables.
+
+
+## Informes imprimibles locales (v1.0.1)
+
+Se añade un generador de informes a partir de los registros guardados en el expediente. El usuario selecciona el registro y abre una vista HTML preparada para imprimir o guardar como PDF desde el navegador. El contenido incluye los campos cumplimentados, datos del espacio y proyecto, componentes de ese proyecto, documentos relacionados y croquis con referencias, observaciones y huellas SHA-256. Las imágenes compatibles se incorporan como vista visual; los originales no se alteran.
+
+La salida conserva el estado declarado del registro y advierte que no autentica al firmante, no aplica firma electrónica ni convierte el documento en una certificación. No existe todavía una plantilla PDF normalizada ni exportación Word editable.
