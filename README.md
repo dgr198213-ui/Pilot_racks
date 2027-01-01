@@ -130,9 +130,9 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - Repositorio: `dgr198213-ui/Pilot_racks`.
 - Rama principal: `main` (sin incorporar todavía los cambios de esta entrega). Rama de trabajo: `feature/criterio-profesional-datos-tecnicos`.
 - Visibilidad comprobada: pública. No cambiarla sin autorización expresa.
-- Versión declarada en `package.json`: `0.9.0` en la rama de trabajo. PR #1 permanece abierta; no se ha fusionado ni desplegado.
+- Versión declarada en `package.json`: `1.0.0` en la rama de trabajo. PR #1 permanece abierta; no se ha fusionado ni desplegado.
 - Entorno: Node.js 18 o superior; no hay dependencias externas declaradas.
-- La interfaz web estática (`index.html`, `app/`) utiliza IndexedDB local para espacios, proyectos, documentos, croquis, componentes, métodos y datos técnicos; incluye copias JSON. El despliegue GitHub Pages debe comprobarse por separado.
+- La interfaz web estática (`index.html`, `app/`) utiliza IndexedDB local para espacios, proyectos, documentos, croquis, componentes, métodos, datos técnicos y registros de expediente; incluye copias JSON formato 6. El despliegue GitHub Pages debe comprobarse por separado.
 - GitHub Actions está configurado; los resultados de cada ejecución deben comprobarse en la página de Actions.
 - La ejecución remota de CI debe citarse por commit y resultado; no confundir un run anterior con el estado del último commit.
 
@@ -151,6 +151,8 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - `app/local/almacen-local.js`: IndexedDB para espacios, proyectos, documentos y eventos locales.
 - `manifest.webmanifest`, `sw.js`: shell PWA y caché de recursos estáticos.
 - `certificacion/contratos-locales.js`: contratos de espacios, proyectos, documentos y copias.
+- `certificacion/expediente.mjs`: siete plantillas de validación/inspección, checklist documental por proyecto y criterios de periodicidad/cobertura; no emite certificados.
+- `docs/referencias-normativas-expediente.md`: mapa de referencias y decisiones contrastadas con las ediciones aportadas.
 - `certificacion/tipos-componentes.js`: taxonomía neutral de componentes sin datos propietarios.
 - `docs/arquitectura.md`: arquitectura y límites actuales.
 - `docs/registro-de-desarrollo.md`: registro cronológico de cambios.
@@ -163,7 +165,7 @@ Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre f
 
 ### Pruebas y CI
 
-Comandos: `npm test` y `npm run verify`. La suite incluye pruebas del núcleo mecánico, contratos de datos técnicos, formatos/metadatos/asociaciones de croquis y verificaciones de demo. El workflow `.github/workflows/tests.yml` comprueba sintaxis de módulos, ejecuta las pruebas y verifica la demo. Última CI confirmada: run `53188280394` para el commit `cbe03a27acc579bed304eebb9a7e4a27a63c95cb`; los commits posteriores de documentación/estilos deben distinguirse de ese commit.
+Comandos: `npm test` y `npm run verify`. La suite incluye pruebas del núcleo mecánico, datos técnicos, croquis, contratos y plantillas del expediente, checklist documental y verificaciones de demo. El workflow `.github/workflows/tests.yml` comprueba sintaxis de módulos, ejecuta las pruebas y verifica la demo. La CI de la entrega v1.0.0 debe confirmarse para el último commit de la rama antes de fusionar.
 
 ## 5. Material heredado pendiente de integrar
 
@@ -274,7 +276,7 @@ Un cambio solo se considera terminado cuando:
 
 ## 10. Próximo paso recomendado
 
-Siguiente incremento recomendado: integrar los croquis y sus referencias con los componentes, comprobaciones y expedientes/informes, manteniendo el original intacto y las anotaciones separadas. Después desarrollar de forma incremental la caracterización de materiales, soldaduras/uniones, estabilidad, anclajes y suelo, con métodos, fuentes y límites explícitos. No incorporar backend de datos, autenticación central ni almacenamiento remoto.
+Siguiente incremento recomendado: completar la generación/maquetación de informes a partir de estos registros, vincular croquis con componentes y hallazgos, y probar exportación/restauración con expedientes completos. Después desarrollar la caracterización de materiales, soldaduras/uniones, estabilidad, anclajes y suelo, con métodos, fuentes y límites explícitos. No incorporar backend de datos, autenticación central ni almacenamiento remoto.
 
 ---
 
@@ -299,3 +301,12 @@ El motor de viga actual sigue siendo un modelo parcial y no vinculante. La capac
 ## Croquis y evidencias gráficas (v0.9.0)
 
 La aplicación permite incorporar fotografías, croquis escaneados, imágenes y PDF a un proyecto, con asociación opcional a un componente. Conserva el original, registra procedencia, revisión, referencias y observaciones, y muestra miniaturas locales cuando el formato lo permite. No es un editor CAD ni modifica los archivos. Los croquis se incluyen en las copias locales formato 5; se mantiene la importación de formatos 1–4.
+
+
+## Expediente técnico y validación (v1.0.0)
+
+Se incorpora un primer modelo local de expediente por proyecto. Incluye checklist de documentación (especificaciones, planos, placas, manual, PRSES, validaciones e inspección) y siete plantillas estructuradas: certificado de validación para uso, anexo de cualificación, informe de validación, actas estática, montaje y documental, e informe de inspección experta. Los registros se guardan en IndexedDB, se asocian a documentos locales y se incluyen en copias formato 6; la importación sigue aceptando formatos 1–5.
+
+La checklist distingue archivos vinculados al proyecto, documentos en biblioteca compartida y documentos no localizados en la biblioteca local. La presencia de un archivo no se interpreta como suficiencia ni conformidad. La aplicación no marca automáticamente validaciones como conformes, no acredita personas/organismos, no firma y no emite certificados. Los estados de registro son declarativos.
+
+Los criterios codificados incluyen inspección al menos cada 12 meses; cobertura del 100% en almacenes manuales; cobertura mínima anual del 20% y ciclo completo de 60 meses en automáticos; actuación sobre riesgo ámbar dentro de cuatro semanas y descarga/aislamiento inmediato para riesgo rojo. La aplicación no clasifica daños automáticamente sin las mediciones y límites normativos aplicables.
