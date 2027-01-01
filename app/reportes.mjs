@@ -38,9 +38,9 @@ async function iniciarPanelInformes() {
       const espacioId = document.querySelector('#espacioActivo')?.value;
       const registroId = select.value;
       if (!registroId) throw new Error('Selecciona un registro de expediente.');
-      const [espacios, proyectos, registros, documentos, componentes] = await Promise.all([
+      const [espacios, proyectos, registros, documentos, componentes, hallazgos] = await Promise.all([
         almacen.listarEspacios(), almacen.listarProyectos(espacioId), almacen.listarRegistrosExpediente(espacioId),
-        almacen.listarDocumentos(espacioId), almacen.listarComponentes(espacioId)
+        almacen.listarDocumentos(espacioId), almacen.listarComponentes(espacioId), almacen.listarHallazgos(espacioId)
       ]);
       const registro = registros.find(item => item.id === registroId);
       const proyecto = proyectos.find(item => item.id === registro?.proyectoId);
@@ -53,7 +53,7 @@ async function iniciarPanelInformes() {
       }
       const html = renderizarInformeHtml({
         espacio: espacios.find(item => item.id === espacioId), proyecto, registro, documentos, componentes,
-        croquis, imagenes
+        croquis, hallazgos, imagenes
       });
       popup.document.open(); popup.document.write(html); popup.document.close();
     } catch (error) { popup.close(); alert('No se pudo generar el informe: ' + error.message); }
