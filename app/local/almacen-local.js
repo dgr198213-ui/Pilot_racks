@@ -4,7 +4,7 @@ import { validarRegistroExpediente } from '../../certificacion/expediente.mjs';
 
 const DB_NAME = 'pilot-racks-local';
 const DB_VERSION = 4;
-const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos'];
+const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente'];
 
 function abrirDB() {
   return new Promise((resolve, reject) => {
