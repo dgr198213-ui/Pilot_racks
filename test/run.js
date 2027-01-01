@@ -95,6 +95,7 @@ assert.throws(() => validarMetodo({ ...metodoLocal, ejecutable: true }), /no pue
 assert.throws(() => validarMetodo({ ...metodoLocal, estado: 'APROBADO_AUTOMATICAMENTE' }), /estado de método/);
 const componenteProyecto = { id: 'CMP-PR-001', espacioId: 'ESP-001', proyectoId: 'PRO-001', tipo: 'larguero', nombre: 'Elemento de prueba', estadoIdentificacion: 'PENDIENTE_REVISION' };
 assert.equal(validarComponenteProyecto(componenteProyecto), true);
+assert.throws(() => validarComponenteProyecto({ ...componenteProyecto, tipo: 'tipo_comercial_no_permitido' }), /tipo de componente no reconocido/);
 assert.throws(() => validarComponenteProyecto({ ...componenteProyecto, estadoIdentificacion: 'CONFORME' }), /estado de identificación/);
 
 console.log('OK: estados, núcleo mecánico, inventario, evidencias, contratos locales, taxonomía, métodos y componentes (47 comprobaciones).');
