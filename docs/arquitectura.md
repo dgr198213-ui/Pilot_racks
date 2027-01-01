@@ -80,3 +80,19 @@ GitHub Pages sirve archivos estáticos. El service worker (`sw.js`) cachea el sh
 ## Taxonomía neutral de componentes
 
 `certificacion/tipos-componentes.js` define clases neutrales (estructura, conexiones, apoyos, protecciones, accesorios, dinámica, entreplanta y seguridad). No incluye geometrías, materiales, resistencias, capacidades, referencias comerciales ni compatibilidades. Cada instalación podrá asignar fabricante/referencia aportados por el usuario a cada elemento.
+
+
+## Métodos de cálculo configurables
+
+`certificacion/metodos.js` define el contrato de un método registrado: identificador, espacio, proyecto, nombre, versión, estado, documento de origen y marca no ejecutable. Los métodos introducidos desde la interfaz son descripciones estructuradas (objetivo, alcance, entradas/unidades, procedimiento y limitaciones); no se evalúan expresiones ni código suministrado por el usuario.
+
+Estados actuales: `PENDIENTE_VALIDACION`, `VALIDADO`, `OBSOLETO` y `RECHAZADO`. La interfaz solo crea registros pendientes; aún no existe flujo de aprobación. Un método pendiente no puede alimentar el motor.
+
+## Componentes por proyecto
+
+`certificacion/componentes-proyecto.js` valida los registros de elementos asociados a un proyecto y espacio local. Los componentes admiten nombre descriptivo, tipo genérico, fabricante/referencia introducidos por el usuario, ubicación, notas y vínculo opcional a un documento local. El estado inicial es `PENDIENTE_REVISION`. No se importan al repositorio público dimensiones, capacidades ni nombres de producto del inventario de referencia.
+
+
+### Persistencia local v2
+
+La base IndexedDB migra de versión 1 a versión 2 añadiendo almacenes `metodos` y `componentes`, con índices por espacio y proyecto. Las copias locales pasan a formato 2 e incluyen ambos conjuntos. La importación sigue aceptando formato 1 (sin esos registros) y los convierte en listas vacías; verifica pertenencia al espacio y comprueba SHA-256 de los documentos antes de escribir.
