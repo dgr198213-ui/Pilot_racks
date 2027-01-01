@@ -58,7 +58,15 @@ export function renderizarInformeConsolidadoHtml({
   }).join('');
   const it = contextoIT
     ? (contextoIT.exigible
-      ? 'Informe de IT externo exigible. La aplicación no realiza la inspección. Estado de aportación/revisión: ' + (docs.some(doc => doc.categoria === 'INFORME_IT_EXTERNO') ? 'documento localizado; suficiencia y correspondencia pendientes de revisión profesional' : 'sin documento localizado')
+      ? (() => {
+          const datosIT = contextoIT.informeIT || {};
+          const documento = docs.find(doc => doc.id === datosIT.documentoId && doc.categoria === 'INFORME_IT_EXTERNO');
+          const completo = documento && datosIT.identificacion && datosIT.fecha && datosIT.alcance;
+          return 'Informe de IT externo exigible. La aplicación no realiza la inspección. ' +
+            (completo
+              ? 'Documento aportado: ' + documento.nombre + '. Identificación: ' + datosIT.identificacion + '. Fecha: ' + datosIT.fecha + '. Alcance declarado: ' + datosIT.alcance + '. Correspondencia y suficiencia pendientes de revisión profesional.'
+              : 'No hay evidencia documental completa: aporta el informe y registra su identificación, fecha y alcance.');
+        })()
       : 'Informe de IT no exigible por antigüedad para instalación nueva de hasta un año.')
     : 'Condición/antigüedad no registrada en el expediente; requisito documental de IT pendiente de determinar.';
   const certificado = resumen.estado === 'PREPARADO_PARA_APROBACION'
