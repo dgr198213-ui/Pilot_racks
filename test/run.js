@@ -98,4 +98,4 @@ assert.equal(validarComponenteProyecto(componenteProyecto), true);
 assert.throws(() => validarComponenteProyecto({ ...componenteProyecto, tipo: 'tipo_comercial_no_permitido' }), /tipo de componente no reconocido/);
 assert.throws(() => validarComponenteProyecto({ ...componenteProyecto, estadoIdentificacion: 'CONFORME' }), /estado de identificación/);
 
-console.log('OK: estados, núcleo mecánico, inventario, evidencias, contratos locales, taxonomía, métodos y componentes (47 comprobaciones).');
+console.log('OK: estados, núcleo mecánico, inventario, evidencias, contratos locales, taxonomía, métodos y componentes (49 comprobaciones).');
