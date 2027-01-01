@@ -72,7 +72,13 @@ export function evaluarUsoDatoTecnico(dato, contexto = {}) {
   if (dato.estadoFuente && dato.estadoFuente !== ESTADOS_FUENTE_DATO.VIGENTE) {
     advertencias.push('Estado declarado de la fuente: ' + dato.estadoFuente + '. La aplicabilidad debe justificarse profesionalmente.');
   }
-  if (contexto.documento?.fabricante && dato.fabricante && contexto.documento.fabricante !== dato.fabricante) {\n    advertencias.push('El fabricante declarado difiere de los metadatos del documento asociado.');\n  }\n  if (contexto.documento?.referencia && dato.referencia && contexto.documento.referencia !== dato.referencia) {\n    advertencias.push('La referencia declarada difiere de los metadatos del documento asociado.');\n  }\n  if (contexto.documentoId && dato.documentoId && contexto.documentoId !== dato.documentoId) {
+  if (contexto.documento?.fabricante && dato.fabricante && contexto.documento.fabricante !== dato.fabricante) {
+    advertencias.push('El fabricante declarado difiere de los metadatos del documento asociado.');
+  }
+  if (contexto.documento?.referencia && dato.referencia && contexto.documento.referencia !== dato.referencia) {
+    advertencias.push('La referencia declarada difiere de los metadatos del documento asociado.');
+  }
+  if (contexto.documentoId && dato.documentoId && contexto.documentoId !== dato.documentoId) {
     advertencias.push('El documento seleccionado en el contexto no coincide con el documento asociado al dato.');
   }
   if (contexto.documento && dato.hashDocumento && contexto.documento.sha256 && dato.hashDocumento !== contexto.documento.sha256) {
