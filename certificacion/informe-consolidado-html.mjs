@@ -1,4 +1,4 @@
-import { generarPlanosEstanteria } from './planos-estanteria.mjs';
+import { generarPlanosEstanteria, generarPlanoGeneralInstalacion } from './planos-estanteria.mjs';
 import { consolidarValidaciones, TIPOS_VALIDACION } from './validaciones-consolidadas.mjs';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -73,6 +73,15 @@ export function renderizarInformeConsolidadoHtml({
         : 'El informe IT externo es exigible y falta evidencia identificada y completa o la validación documental profesional de su correspondencia y suficiencia.'
     };
   }
+  let planoGeneralHtml = '<p>No hay geometrías de estanterías guardadas.</p>';
+  if (modelos.length) {
+    try {
+      const planoGeneral = generarPlanoGeneralInstalacion(modelos.filter(item => item.proyectoId === proyecto.id));
+      planoGeneralHtml = `<article class="plano"><h3>Plano general de planta de la instalación</h3><div class="svg">${planoGeneral.svg}</div></article>`;
+    } catch (error) {
+      planoGeneralHtml = '<p>Plano general pendiente: ' + esc(error.message) + '</p>';
+    }
+  }
   const it = contextoIT
     ? (contextoIT.exigible
       ? 'Informe de IT externo exigible. La aplicación no realiza la inspección. ' +
@@ -113,7 +122,7 @@ export function renderizarInformeConsolidadoHtml({
   <h2>4. Componentes y cargas</h2><table><thead><tr><th>Componente</th><th>Tipo</th><th>Fabricante</th><th>Referencia</th><th>Ubicación</th><th>Identificación</th></tr></thead><tbody>${componentesHtml || '<tr><td colspan="6">No hay componentes registrados.</td></tr>'}</tbody></table>
   <h2>5. Planos de instalación y estanterías</h2>
   <p>Los planos siguientes se generan a partir de la geometría guardada en el expediente. Las dimensiones no introducidas no se infieren. Los planos deben revisarse y completarse con todos los componentes y detalles que correspondan antes de su aprobación.</p>
-  ${planosHtml || '<p>No hay geometrías de estanterías guardadas.</p>'}
+  ${planoGeneralHtml}\n  ${planosHtml || '<p>No hay geometrías individuales de estanterías guardadas.</p>'}
   <h2>6. Requisito documental de IT</h2><p>${esc(it)}</p>
   <h2>7. Conclusión, reservas y asuntos pendientes</h2><p>${esc(resumen.motivo)}</p>
   <p>Las reservas, exclusiones y verificaciones no realizadas deben completarse en los resultados individuales de validación antes de la firma.</p>
