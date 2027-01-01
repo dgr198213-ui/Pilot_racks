@@ -100,6 +100,30 @@
           <h3>Documentos incorporados</h3><div id="documentos" class="lista"></div>
         </section>
       </div>
+            <section class="panel">
+        <h2>Croquis y evidencias gráficas</h2>
+        <p>Incorpora fotografías de la instalación, croquis manuales fotografiados o escaneados, imágenes y PDF. Pilot_racks conserva el archivo original y permite asociarlo a un proyecto y, opcionalmente, a un componente. Las referencias, cotas, mediciones y observaciones se registran como texto independiente: no se dibuja ni se modifica el original.</p>
+        <form id="formCroquis" class="formulario">
+          <label>Proyecto<select id="proyectoCroquis" required></select></label>
+          <label>Componente asociado (opcional)<select id="componenteCroquis"><option value="">Croquis general del proyecto</option></select></label>
+          <label>Título descriptivo<input id="tituloCroquis" required maxlength="180" placeholder="Ej. Croquis de planta de la instalación"></label>
+          <label>Archivo original<input id="archivoCroquis" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
+          <div class="rejilla">
+            <label>Identificador de croquis<input id="identificadorCroquis" maxlength="80" placeholder="Ej. CR-01"></label>
+            <label>Revisión<input id="revisionCroquis" maxlength="40"></label>
+          </div>
+          <div class="rejilla">
+            <label>Autor / responsable declarado<input id="autorCroquis" maxlength="160"></label>
+            <label>Procedencia<input id="procedenciaCroquis" maxlength="200" placeholder="Fotografía de visita, croquis del cliente…"></label>
+          </div>
+          <label>Referencias, cotas y mediciones (texto)<textarea id="referenciasCroquis" rows="3" maxlength="3000" placeholder="Ej. Eje A–B; luz medida 2.700 mm; altura indicada…"></textarea></label>
+          <label>Observaciones técnicas<textarea id="observacionesCroquis" rows="3" maxlength="3000" placeholder="Describe elementos, daños, hipótesis o aspectos pendientes de comprobar."></textarea></label>
+          <label>Etiquetas (separadas por comas)<input id="etiquetasCroquis" maxlength="300" placeholder="planta, bastidor, visita"></label>
+          <button type="submit">Incorporar croquis al expediente local</button>
+        </form>
+        <h3>Croquis incorporados</h3><div id="croquis" class="lista"></div>
+        <p class="nota">El original no se altera. Las miniaturas son vistas previas locales; HEIC/HEIF y PDF pueden requerir una aplicación del dispositivo para visualizarse. SHA-256 permite comprobar integridad, no autenticidad ni validez técnica.</p>
+      </section>
     </section>
       <section class="panel">
         <h2>Datos técnicos y trazabilidad profesional</h2>
@@ -138,7 +162,7 @@
         <p class="nota">La aplicación conserva la procedencia y las decisiones declaradas. El hash permite detectar cambios en el archivo, no demuestra autenticidad ni validez técnica. Un dato antiguo, sin fabricante, sin referencia o sin documento puede registrarse y evaluarse; sus limitaciones deben quedar justificadas en el expediente.</p>
       </section>
     <section class="aviso">
-      <strong>Estado del producto:</strong> esta versión incorpora espacios, proyectos, documentos, inventario de componentes, métodos y datos técnicos versionados en almacenamiento local, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
+      <strong>Estado del producto:</strong> esta versión incorpora espacios, proyectos, documentos, croquis y evidencias gráficas, inventario de componentes, métodos y datos técnicos versionados en almacenamiento local, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
     </section>
   </main>
   <footer><span>Pilot_racks · Aplicación local</span><span>Sin cuentas ni almacenamiento central de proyectos</span></footer>
