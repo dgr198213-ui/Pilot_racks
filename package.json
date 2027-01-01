@@ -4,7 +4,7 @@
   "private": true,
   "description": "Aplicación local-first para ingeniería y verificación técnica de estanterías industriales",
   "scripts": {
-    "test": "node test/run.js",
+    "test": "node test/run.js && node test/datos-tecnicos.mjs",
     "verify": "node certificacion/cli.js escenarios/demo.json"
   },
   "engines": { "node": ">=18" }
