@@ -1,11 +1,14 @@
 {
   "nombre": "Escenario demostrativo no certificable",
-  "nota": "Datos ficticios para probar el núcleo mecánico; no representan una instalación real.",
+  "nota": "Parámetros ficticios para probar el bloqueo por ausencia de evidencia; no representan una instalación real ni una capacidad de fabricante.",
   "viga": {
     "luz_mm": 2700,
     "carga_lineal_N_mm": 12,
     "resistencia_momento_Nmm": 12000000,
-    "evidencia_id": "EV-DEMO-001",
-    "evidencia_validada": false
+    "evidencia": null,
+    "fabricante": null,
+    "referencia": null,
+    "fecha_evaluacion": "2027-01-01",
+    "contenido_documento": null
   }
 }
