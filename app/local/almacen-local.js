@@ -4,8 +4,8 @@ import { validarRegistroExpediente } from '../../certificacion/expediente.mjs';
 import { validarHallazgo } from '../../certificacion/hallazgos.mjs';
 
 const DB_NAME = 'pilot-racks-local';
-const DB_VERSION = 6;
-const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente', 'hallazgos', 'modelosGeometricos', 'validacionesTecnicas'];
+const DB_VERSION = 7;
+const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente', 'hallazgos', 'modelosGeometricos', 'validacionesTecnicas', 'contextosInstalacion'];
 
 function abrirDB() {
   return new Promise((resolve, reject) => {
@@ -62,6 +62,11 @@ function abrirDB() {
         store.createIndex('espacioId', 'espacioId', { unique: false });
         store.createIndex('proyectoId', 'proyectoId', { unique: false });
         store.createIndex('tipo', 'tipo', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('contextosInstalacion')) {
+        const store = db.createObjectStore('contextosInstalacion', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: true });
       }
       if (!db.objectStoreNames.contains('hallazgos')) {
         const store = db.createObjectStore('hallazgos', { keyPath: 'id' });
@@ -276,6 +281,28 @@ export async function iniciarAlmacenLocal() {
       const store = db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente');
       return peticion(store.index('espacioId').getAll(espacioId));
     },
+    guardarContextoInstalacion: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El contexto no pertenece al proyecto.');
+      const registro = {
+        id: proyectoId, espacioId, proyectoId,
+        fechaInstalacion: String(datos.fechaInstalacion || '').trim(),
+        fechaEvaluacion: String(datos.fechaEvaluacion || '').trim(),
+        condicion: String(datos.condicion || '').trim(),
+        actualizado: new Date().toISOString()
+      };
+      if (!registro.fechaInstalacion || !registro.fechaEvaluacion || !['NUEVA','USADA'].includes(registro.condicion)) {
+        throw new Error('Completa fecha de instalación, fecha de evaluación y condición.');
+      }
+      const store = db.transaction(['contextosInstalacion'], 'readwrite').objectStore('contextosInstalacion');
+      await peticion(store.put(registro));
+      await registrarEvento(db, espacioId, 'CONTEXTO_INSTALACION_ACTUALIZADO', { proyectoId, condicion: registro.condicion });
+      return registro;
+    },
+    listarContextosInstalacion: async espacioId => {
+      const store = db.transaction(['contextosInstalacion'], 'readonly').objectStore('contextosInstalacion');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
     guardarModeloGeometrico: async (espacioId, proyectoId, datos = {}) => {
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto geométrico no pertenece al espacio activo.');
@@ -443,7 +470,7 @@ export async function iniciarAlmacenLocal() {
     exportarCopia: async espacioId => {
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('Espacio de trabajo no encontrado.');
-      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos, modelosGeometricos, validacionesTecnicas] = await Promise.all([
+      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos, modelosGeometricos, validacionesTecnicas, contextosInstalacion] = await Promise.all([
         peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId)),
@@ -453,7 +480,8 @@ export async function iniciarAlmacenLocal() {
         peticion(db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['hallazgos'], 'readonly').objectStore('hallazgos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['modelosGeometricos'], 'readonly').objectStore('modelosGeometricos').index('espacioId').getAll(espacioId)),
-        peticion(db.transaction(['validacionesTecnicas'], 'readonly').objectStore('validacionesTecnicas').index('espacioId').getAll(espacioId))
+        peticion(db.transaction(['validacionesTecnicas'], 'readonly').objectStore('validacionesTecnicas').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['contextosInstalacion'], 'readonly').objectStore('contextosInstalacion').index('espacioId').getAll(espacioId))
       ]);
       const archivos = await Promise.all(documentos.map(async doc => {
         const bytes = new Uint8Array(await doc.blob.arrayBuffer());
@@ -461,7 +489,7 @@ export async function iniciarAlmacenLocal() {
         for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
       }));
-      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 8, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos, modelosGeometricos, validacionesTecnicas };
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 9, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos, modelosGeometricos, validacionesTecnicas, contextosInstalacion };
     },
     cerrar: () => db.close()
   };
