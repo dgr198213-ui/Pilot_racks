@@ -314,7 +314,9 @@ $('#importar').addEventListener('change', async event => {
     for (const validacion of copia.validacionesTecnicas) {
       if (!validacion.id || !copia.proyectos.some(proyecto => proyecto.id === validacion.proyectoId) ||
           !tiposValidacion.includes(validacion.tipo) || !estadosValidacion.includes(validacion.estado) ||
-          (validacion.estado === 'NO_APLICABLE' && !String(validacion.justificacion || '').trim())) {
+          (validacion.estado === 'NO_APLICABLE' && !String(validacion.justificacion || '').trim()) ||
+          (validacion.estado === 'CONFORME' && (!String(validacion.alcance || '').trim() || !String(validacion.criterios || '').trim() || !String(validacion.resultado || '').trim())) ||
+          (validacion.estado === 'NO_CONFORME' && !String(validacion.resultado || '').trim())) {
         throw new Error('La copia contiene una validación técnica incompleta o inválida.');
       }
       if ((validacion.documentoIds || []).some(id => !copia.documentos.some(doc => doc.id === id))) throw new Error('Una validación referencia documentos que no están en la copia.');
