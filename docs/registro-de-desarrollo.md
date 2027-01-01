@@ -187,3 +187,21 @@
 - La revisión de suficiencia documental y la decisión de aplicabilidad siguen siendo del profesional.
 - Debe probarse en navegador la migración IndexedDB v3→v4 y la exportación/importación de una copia formato 6 con binarios y registros enlazados.
 - CI run `53196306504` para el commit `e734aaa276f1fe409d7f56120aad8c37dfb2cccd` terminó con éxito: sintaxis de módulos, `npm test` y `npm run verify`. La prueba manual en navegador sigue pendiente; no se ha fusionado ni desplegado.
+
+
+## 2027-01-01 — Informes imprimibles locales (v1.0.1)
+
+- Se incorpora `certificacion/informe-html.mjs`, renderer determinista de la vista imprimible con escape de HTML para todos los campos de usuario.
+- Se incorpora `app/reportes.mjs`: selector de registros existentes, carga local de los datos del espacio/proyecto, componentes, documentos y croquis; abre una ventana de impresión mediante una acción directa del usuario.
+- El informe incluye todos los croquis del proyecto seleccionado, referencia el componente cuando está asociado y muestra referencias/cotas, observaciones y SHA-256. Incrusta las imágenes compatibles; los PDF y HEIC/HEIF se mantienen referenciados por metadatos/huella sin convertirlos.
+- Se evita incluir componentes de otros proyectos del mismo espacio. Los documentos relacionados se limitan a los IDs asociados al registro.
+- Se añade `test/reportes.mjs` para escape HTML, contenido, adjuntos, componentes, múltiples croquis y límites de certificación. La suite y CI incluyen el nuevo renderer.
+- Se actualiza la PWA a `pilot-racks-shell-v7` y se precargan los módulos de informes.
+- Versión de paquete: 1.0.1.
+
+### Límites pendientes
+
+- La salida actual es HTML imprimible; el usuario puede guardarla como PDF con el navegador. No es todavía un PDF normalizado ni un DOCX editable.
+- No se ha implementado todavía el registro estructurado de hallazgos vinculado a componentes y croquis, ni anotaciones gráficas con coordenadas.
+- El informe incluye los croquis del proyecto, pero no ofrece todavía una selección de subconjunto ni una vista PDF de archivos PDF/HEIC adjuntos.
+- Sigue pendiente prueba manual en navegador real de impresión, migración IndexedDB v3→v4 y exportación/importación formato 6 con binarios y referencias enlazadas.
