@@ -1,0 +1,145 @@
+const DB_NAME = 'pilot-racks-local';
+const DB_VERSION = 1;
+const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria'];
+
+function abrirDB() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) {
+      reject(new Error('Este navegador no dispone de IndexedDB. No se puede iniciar el almacenamiento local.'));
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('espacios')) db.createObjectStore('espacios', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('proyectos')) {
+        const store = db.createObjectStore('proyectos', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('documentos')) {
+        const store = db.createObjectStore('documentos', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('auditoria')) {
+        const store = db.createObjectStore('auditoria', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('No se pudo abrir la base local.'));
+    request.onblocked = () => reject(new Error('Cierra otras pestañas de Pilot_racks para completar la actualización local.'));
+  });
+}
+
+function transaccion(db, stores, mode, ejecutar) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(stores, mode);
+    let resultado;
+    try { resultado = ejecutar(tx); } catch (error) { reject(error); return; }
+    tx.oncomplete = () => resolve(resultado);
+    tx.onerror = () => reject(tx.error || new Error('Falló la transacción local.'));
+    tx.onabort = () => reject(tx.error || new Error('La transacción local fue cancelada.'));
+  });
+}
+
+function peticion(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Falló la operación local.'));
+  });
+}
+
+function id() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return 'pr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+}
+
+function leerTodos(store) {
+  return peticion(store.getAll());
+}
+
+async function hashArchivo(file) {
+  if (!crypto.subtle) throw new Error('SHA-256 requiere un contexto seguro HTTPS o localhost.');
+  const bytes = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, '0')).join('');
+}
+
+async function registrarEvento(db, espacioId, tipo, detalle) {
+  const evento = { id: id(), espacioId, tipo, detalle, fecha: new Date().toISOString() };
+  await transaccion(db, ['auditoria'], 'readwrite', tx => tx.objectStore('auditoria').add(evento));
+}
+
+export async function iniciarAlmacenLocal() {
+  const db = await abrirDB();
+  let persistente = false;
+  if (navigator.storage?.persist) {
+    try { persistente = await navigator.storage.persist(); } catch { /* La persistencia depende del navegador. */ }
+  }
+  return {
+    persistente,
+    crearEspacio: async ({ nombre, profesional = '' }) => {
+      const limpio = String(nombre || '').trim();
+      if (!limpio) throw new Error('Indica un nombre para el espacio de trabajo.');
+      const espacio = { id: id(), schemaVersion: 1, nombre: limpio, profesional: String(profesional).trim(), creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      await transaccion(db, ['espacios'], 'readwrite', tx => tx.objectStore('espacios').add(espacio));
+      return espacio;
+    },
+    listarEspacios: () => peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').getAll()),
+    crearProyecto: async (espacioId, datos) => {
+      const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
+      if (!espacio) throw new Error('El espacio de trabajo no existe en este dispositivo.');
+      const nombre = String(datos.nombre || '').trim();
+      if (!nombre) throw new Error('El proyecto necesita un nombre.');
+      const proyecto = { id: id(), espacioId, nombre, cliente: String(datos.cliente || '').trim(), sistema: String(datos.sistema || 'Sin clasificar'), estado: 'BORRADOR', creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      await transaccion(db, ['proyectos'], 'readwrite', tx => tx.objectStore('proyectos').add(proyecto));
+      await registrarEvento(db, espacioId, 'PROYECTO_CREADO', { proyectoId: proyecto.id, nombre });
+      return proyecto;
+    },
+    listarProyectos: async espacioId => {
+      const store = db.transaction(['proyectos'], 'readonly').objectStore('proyectos');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
+    guardarDocumento: async (espacioId, file, datos = {}) => {
+      if (!(file instanceof Blob)) throw new Error('Selecciona un archivo válido.');
+      const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
+      if (!espacio) throw new Error('El espacio de trabajo no existe en este dispositivo.');
+      const documento = {
+        id: id(), espacioId, nombre: file.name || 'documento-sin-nombre', tipoMime: file.type || 'application/octet-stream',
+        tamanoBytes: file.size, sha256: await hashArchivo(file), blob: file,
+        fabricante: String(datos.fabricante || '').trim(), referencia: String(datos.referencia || '').trim(),
+        categoria: String(datos.categoria || 'OTRO'), estadoValidacion: 'PENDIENTE_VALIDACION',
+        incorporado: new Date().toISOString()
+      };
+      await transaccion(db, ['documentos'], 'readwrite', tx => tx.objectStore('documentos').add(documento));
+      await registrarEvento(db, espacioId, 'DOCUMENTO_INCORPORADO', { documentoId: documento.id, nombre: documento.nombre, sha256: documento.sha256 });
+      return { ...documento, blob: undefined };
+    },
+    listarDocumentos: async espacioId => {
+      const store = db.transaction(['documentos'], 'readonly').objectStore('documentos');
+      return (await peticion(store.index('espacioId').getAll(espacioId))).map(({ blob, ...doc }) => doc);
+    },
+    descargarDocumento: async documentoId => {
+      const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
+      if (!documento) throw new Error('Documento no encontrado en este dispositivo.');
+      return { blob: documento.blob, nombre: documento.nombre, tipoMime: documento.tipoMime };
+    },
+    exportarCopia: async espacioId => {
+      const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
+      if (!espacio) throw new Error('Espacio de trabajo no encontrado.');
+      const [proyectos, documentos, auditoria] = await Promise.all([
+        peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId))
+      ]);
+      const archivos = await Promise.all(documentos.map(async doc => {
+        const bytes = new Uint8Array(await doc.blob.arrayBuffer());
+        let binario = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
+      }));
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 1, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria };
+    },
+    cerrar: () => db.close()
+  };
+}
