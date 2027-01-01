@@ -70,6 +70,7 @@ GitHub Pages sirve archivos estáticos. El service worker (`sw.js`) cachea el sh
 ### Persistencia y límites
 
 - IndexedDB reside en el perfil local del navegador y no en un servidor de Pilot_racks.
+- La aplicación no cifra los datos en reposo; la seguridad depende de las protecciones del sistema operativo y del perfil del navegador. No almacenar credenciales ni secretos en los proyectos.
 - La concesión de `navigator.storage.persist()` depende del navegador; no se garantiza.
 - El usuario debe exportar copias periódicas y conservarlas fuera del dispositivo.
 - La copia importada valida que los registros pertenezcan al mismo espacio y verifica SHA-256 de cada archivo antes de escribir.
