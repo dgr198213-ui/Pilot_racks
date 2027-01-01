@@ -101,8 +101,35 @@
         </section>
       </div>
     </section>
+      <section class="panel">
+        <h2>Datos técnicos y trazabilidad documental</h2>
+        <p>Registra datos transcritos de un documento local. La extracción asistida por IA, si se incorpora en el futuro, solo podrá generar borradores. Cada dato requiere localización exacta y revisión humana antes de poder considerarse aprobado.</p>
+        <form id="formDatoTecnico" class="formulario">
+          <label>Proyecto<select id="proyectoDato" required></select></label>
+          <label>Documento de origen<select id="documentoDato" required><option value="">Selecciona un documento local</option></select></label>
+          <label>Fabricante exacto<input id="fabricanteDato" required maxlength="160"></label>
+          <label>Referencia exacta<input id="referenciaDato" required maxlength="160"></label>
+          <label>Revisión del documento<input id="revisionDocumentoDato" required maxlength="80" placeholder="Ej. Rev. B / edición 2024"></label>
+          <div class="rejilla">
+            <label>Página<input id="paginaDato" maxlength="40" placeholder="Ej. 18"></label>
+            <label>Sección<input id="seccionDato" maxlength="120"></label>
+            <label>Tabla<input id="tablaDato" maxlength="80"></label>
+            <label>Celda / fila<input id="celdaDato" maxlength="80"></label>
+          </div>
+          <label>Nombre del dato técnico<input id="nombreDato" required maxlength="160" placeholder="Ej. Momento resistente declarado"></label>
+          <div class="rejilla">
+            <label>Valor<input id="valorDato" required maxlength="100" placeholder="Valor literal del documento"></label>
+            <label>Unidad<input id="unidadDato" required maxlength="40" placeholder="Ej. kN·m"></label>
+          </div>
+          <label>Condiciones de aplicación<input id="condicionesDato" required maxlength="1000" placeholder="Configuración, perfil, longitud, hipótesis, límites..."></label>
+          <label>Origen del registro<select id="origenDato"><option value="TRANSCRIPCION_MANUAL">Transcripción manual</option><option value="EXTRACCION_ASISTIDA">Extracción asistida (borrador)</option></select></label>
+          <button type="submit">Guardar dato pendiente de revisión</button>
+        </form>
+        <h3>Datos técnicos registrados</h3><div id="datosTecnicos" class="lista"></div>
+        <p class="nota">La aprobación registra el nombre declarado del revisor y la huella comprobada del archivo local. No autentica la identidad ni convierte el registro local en una auditoría inmutable. Los datos aprobados siguen sin estar conectados al motor de cálculo en esta fase.</p>
+      </section>
     <section class="aviso">
-      <strong>Estado del producto:</strong> esta versión incorpora espacios, proyectos, documentos, inventario de componentes y registro de métodos propios en almacenamiento local, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
+      <strong>Estado del producto:</strong> esta versión incorpora espacios, proyectos, documentos, inventario de componentes, métodos y datos técnicos versionados en almacenamiento local, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
     </section>
   </main>
   <footer><span>Pilot_racks · Aplicación local</span><span>Sin cuentas ni almacenamiento central de proyectos</span></footer>
