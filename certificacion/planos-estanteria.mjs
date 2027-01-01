@@ -153,3 +153,51 @@ export function generarPlanosEstanteria(entrada) {
     Object.freeze({ vista: 'PERFIL', formato: 'SVG', identificador: rack.id, dimensiones, svg: perfil })
   ]);
 }
+
+/**
+ * Plano general de implantación. Las coordenadas X/Y se miden desde el origen
+ * inferior izquierdo de la nave, en mm. La orientación de 90/270 intercambia
+ * la envolvente en planta; no representa todavía pasillos ni obstáculos.
+ */
+export function generarPlanoGeneralInstalacion(modelos = []) {
+  if (!Array.isArray(modelos) || modelos.length === 0) throw new Error('Añade al menos una estantería para generar la planta general.');
+  const naveAnchoMm = Number(modelos[0].naveAnchoMm);
+  const naveLongitudMm = Number(modelos[0].naveLongitudMm);
+  positivo(naveAnchoMm, 'La anchura de nave');
+  positivo(naveLongitudMm, 'La longitud de nave');
+  const racks = modelos.map(modelo => {
+    const x = Number(modelo.posicionXMm);
+    const y = Number(modelo.posicionYMm);
+    const orientacion = Number(modelo.orientacionGrados || 0);
+    if (!Number.isFinite(x) || x < 0 || !Number.isFinite(y) || y < 0) throw new Error('Las coordenadas de cada estantería deben ser números no negativos en mm.');
+    if (![0,90,180,270].includes(orientacion)) throw new Error('La orientación solo puede ser 0, 90, 180 o 270 grados.');
+    const anchura = modelo.vanos.reduce((sum,vano) => sum + Number(vano.anchuraMm),0);
+    const profundidad = positivo(Number(modelo.profundidadMm),'La profundidad de estantería');
+    const footprintWidth = orientacion % 180 === 0 ? anchura : profundidad;
+    const footprintDepth = orientacion % 180 === 0 ? profundidad : anchura;
+    if (x + footprintWidth > naveAnchoMm || y + footprintDepth > naveLongitudMm) {
+      throw new Error(`La estantería ${modelo.identificador} queda fuera de los límites de la nave.`);
+    }
+    return { id:String(modelo.identificador), nombre:String(modelo.nombre || modelo.identificador), x, y,
+      width:footprintWidth, depth:footprintDepth, orientacion };
+  });
+  const canvasWidth = 1100, canvasHeight = 760, margin = 90;
+  const scale = Math.min((canvasWidth - margin*2)/naveAnchoMm,(canvasHeight-margin*2)/naveLongitudMm);
+  const drawW = naveAnchoMm*scale, drawH = naveLongitudMm*scale;
+  const ox = (canvasWidth-drawW)/2, oy = (canvasHeight-drawH)/2;
+  const rects = racks.map(rack => {
+    const x = ox + rack.x*scale;
+    const y = oy + drawH - (rack.y+rack.depth)*scale;
+    return `<rect x="${x}" y="${y}" width="${rack.width*scale}" height="${rack.depth*scale}" fill="#e8eef6" stroke="#172b4d" stroke-width="2"/>
+      <text x="${x+rack.width*scale/2}" y="${y+rack.depth*scale/2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Arial">${escapar(rack.id)} · ${rack.orientacion}°</text>`;
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" role="img" aria-label="Plano general de planta de instalación">
+    <title>Plano general de planta · ${naveAnchoMm} × ${naveLongitudMm} mm</title>
+    <rect x="1" y="1" width="${canvasWidth-2}" height="${canvasHeight-2}" fill="white" stroke="#222"/>
+    <text x="35" y="42" font-size="24" font-family="Arial" font-weight="bold">PLANTA GENERAL DE INSTALACIÓN</text>
+    <rect x="${ox}" y="${oy}" width="${drawW}" height="${drawH}" fill="none" stroke="#111" stroke-width="4"/>
+    ${rects}
+    <text x="${canvasWidth/2}" y="${canvasHeight-25}" text-anchor="middle" font-size="17" font-family="Arial">Nave: ${naveAnchoMm} × ${naveLongitudMm} mm · Origen X/Y: esquina inferior izquierda</text>
+  </svg>`;
+  return Object.freeze({ vista:'PLANTA_GENERAL', formato:'SVG', dimensiones:{naveAnchoMm,naveLongitudMm,numeroEstanterias:racks.length}, svg });
+}
