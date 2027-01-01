@@ -56,3 +56,13 @@ No se codifica una regla sin fuente exacta, ámbito de aplicación, unidades, hi
 - No backend de datos, cuentas obligatorias, telemetría, analítica, sincronización, API externa ni IA remota.
 - GitHub Pages distribuye solo shell y actualizaciones.
 - Preservar originales y almacenar derivados como nuevos archivos.
+
+
+## Incremento de integración 2027-01-01
+
+- IndexedDB DB_VERSION 7 añade `modelosGeometricos`, `validacionesTecnicas` y `contextosInstalacion`; las versiones anteriores se migran conservando los object stores existentes.
+- Los datos nuevos se incorporan a las copias locales exportadas, formato 9. La restauración/importación del formato 9 debe completarse y probarse antes de considerar cerrada la compatibilidad de copias.
+- `app/validacion-integral.mjs` conecta el modelo geométrico, las tres vistas SVG y las seis validaciones al proyecto seleccionado.
+- `app/reportes.mjs` utiliza el generador único `certificacion/informe-consolidado-html.mjs`.
+- Los datos de inspección históricos se mantienen en el almacenamiento existente para no destruir información, pero la interfaz ya no carga el módulo operativo de hallazgos ni los integra en el informe consolidado.
+- La primera versión de geometría solo modela vano, anchura, profundidad, altura y cotas de nivel. No se debe presentar como plano completo ni como validación estructural.
