@@ -169,3 +169,14 @@ La referencia detallada y las cautelas se registran en `docs/referencias-normati
 - La PWA actualiza el shell a `pilot-racks-shell-v7` e incluye los módulos de informe en precaché.
 
 **Pendiente:** plantilla PDF normalizada y Word editable; registro estructurado de hallazgos con vínculos a croquis/componentes; anotaciones gráficas con coordenadas; pruebas de migración IndexedDB v3→v4 y de exportación/importación formato 6 en navegador real. La salida actual no sustituye la revisión técnica ni el control de versiones/firma.
+
+
+## Hallazgos estructurados y relación con evidencias — v1.1.0
+
+- `certificacion/hallazgos.mjs` define un contrato local para observaciones, daños, desviaciones y asuntos pendientes de evaluación. La clasificación y el estado son declaraciones del profesional; la aplicación no evalúa automáticamente el daño ni determina por sí sola el riesgo.
+- Cada hallazgo pertenece a un proyecto y puede asociarse a un componente y a uno o varios croquis/fotografías del mismo proyecto. Se conservan descripción, ubicación, fecha, responsable, medidas inmediatas, acción correctora, fecha límite, referencia, decisión/justificación y cierre.
+- IndexedDB migra de versión 4 a 5 mediante la creación del almacén `hallazgos`; no se eliminan ni reescriben los almacenes anteriores.
+- Las copias locales pasan a formato 7 e incluyen hallazgos. La importación mantiene compatibilidad con formatos 1–6, valida pertenencia al espacio/proyecto y comprueba las referencias a componentes y croquis antes de escribir.
+- El informe imprimible incorpora los hallazgos del proyecto y sus relaciones con componentes y croquis.
+
+**Límite:** no existe todavía un flujo de edición/revisión de hallazgos ni un motor de clasificación de daños. Los códigos verde/ámbar/rojo son etiquetas introducidas por el profesional y deben justificarse con la norma, mediciones y condiciones aplicables. La migración v4→v5 y las copias formato 7 necesitan prueba manual en navegador real.
