@@ -230,3 +230,18 @@
 - Se incorpora una comprobación en `test/reportes.mjs` para detectar la ausencia de esa dependencia.
 - Se añade `favicon.svg`, se enlaza desde `index.html` y se incorpora a la caché PWA con `pilot-racks-shell-v10`.
 - Se actualiza el estado y la versión de las notas operativas para reflejar el paquete actual 1.1.0 y evitar referencias obsoletas a la entrega anterior.
+
+
+## 2027-01-01 — Reorientación a validación integral y planos
+
+- Se crea la rama de trabajo `feat/validacion-integral-planos-certificado` desde `main`; no se modifica `main`, no se hace merge ni despliegue.
+- Se fija el alcance rector en `README.md`: expediente único, validaciones documental/estática/montaje/componentes/cargas/uso, informe consolidado, certificado conjunto y planos por estantería.
+- Se excluye expresamente el desarrollo de inspecciones. El informe de IT es únicamente un documento externo que se comprueba cuando resulta exigible.
+- Se contrastan las referencias de los PDF aportados: UNE 58014:2025 §8.3, §8.4, Anexo A y Anexo B.1/B.2; UNE-EN 15629:2009 §8.1 y Anexo B(a); UNE-EN 15512:2021+A1:2024, figuras de vistas lateral y planta.
+- Se añade `certificacion/validaciones-consolidadas.mjs`: contratos de seis validaciones, determinación de exigencia documental de IT para equipos usados o nuevos con más de un año, y agregación que solo prepara el expediente para aprobación profesional; no habilita emisión automática.
+- Se añade `test/validaciones-consolidadas.mjs` con casos de antigüedad, IT externa, estados, bloqueos y justificación de no aplicabilidad.
+- Se añade `certificacion/planos-estanteria.mjs`: primera generación paramétrica de vistas SVG de planta, alzado y perfil a partir de anchuras de vanos, profundidad, altura y cotas de niveles explícitas. No inventa secciones, arriostramientos, uniones ni capacidades.
+- Se añade `test/planos-estanteria.mjs` con casos de dimensiones, vistas y validación de entradas.
+- Se amplía `npm test` para incluir ambas suites.
+- **Pendiente de integración:** los nuevos contratos/generadores aún no están conectados a los formularios, persistencia IndexedDB ni al informe HTML existente. El selector y plantillas heredados todavía contienen el flujo de inspección y deben retirarse/refactorizarse. Los SVG son una primera representación geométrica y todavía no son planos constructivos completos ni PDF normalizados.
+- **Verificación:** no se pudo ejecutar Node/npm ni consultar CI desde el entorno actual porque el contenedor no pudo resolver GitHub para clonar el repositorio. Los archivos se escribieron en la rama remota mediante GitHub; no se afirma que las pruebas hayan pasado.
