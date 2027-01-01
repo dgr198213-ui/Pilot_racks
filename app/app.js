@@ -317,7 +317,8 @@ $('#importar').addEventListener('change', async event => {
       if (!copia.proyectos.some(proyecto => proyecto.id === contexto.proyectoId) ||
           !contexto.fechaInstalacion || Number.isNaN(Date.parse(contexto.fechaInstalacion)) ||
           !contexto.fechaEvaluacion || Number.isNaN(Date.parse(contexto.fechaEvaluacion)) ||
-          !['NUEVA','USADA'].includes(contexto.condicion)) {
+          !['NUEVA','USADA'].includes(contexto.condicion) ||
+          (contexto.informeIT?.documentoId && !copia.documentos.some(doc => doc.id === contexto.informeIT.documentoId && doc.categoria === 'INFORME_IT_EXTERNO'))) {
         throw new Error('La copia contiene un contexto de instalación inválido.');
       }
     }
