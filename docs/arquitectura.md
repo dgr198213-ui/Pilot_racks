@@ -129,3 +129,16 @@ Las copias locales pasan a formato 4. La importación mantiene compatibilidad co
 `comprobarVigaBiapoyadaUDL` admite `datoTecnico` como fuente de la resistencia a flexión. Convierte explícitamente unidades de momento admitidas a N·mm, conserva el ID y origen del dato y registra su decisión profesional. No exige fabricante ni documento. Si el profesional ha marcado el dato como `NO_UTILIZAR`, el motor no lo emplea; si la fuente es antigua, no está verificada o carece de documento/condiciones, añade advertencias. Las unidades no reconocidas y los valores no numéricos sí se rechazan porque impedirían una operación dimensionalmente coherente.
 
 Este enlace es experimental y limitado a una resistencia de momento para una viga biapoyada con carga uniforme. No representa todavía un flujo general de selección de datos ni un cálculo completo de estanterías.
+
+
+## Croquis y evidencias gráficas locales — v0.9.0
+
+Pilot_racks incorpora croquis y material gráfico reutilizando el almacén documental binario existente. No se crea un editor CAD ni una herramienta de dibujo. El profesional aporta archivos que ya existen: fotografías de la instalación, croquis manuales fotografiados o escaneados, imágenes y documentos PDF.
+
+Los formatos reconocidos son PDF, JPG/JPEG, PNG, WebP y HEIC/HEIF. La aplicación conserva el Blob original sin transformarlo y calcula SHA-256 sobre sus bytes. Las imágenes JPG/JPEG, PNG y WebP pueden mostrarse como miniaturas locales; HEIC/HEIF y PDF se conservan para descarga/apertura con las capacidades del dispositivo. La falta de previsualización no impide conservar ni incorporar el archivo.
+
+Cada croquis se asocia obligatoriamente a un proyecto y opcionalmente a un componente del mismo proyecto. Se registran título, identificador, revisión, autor/procedencia declarados, referencias, cotas y mediciones descritas en texto, observaciones y etiquetas. Estas anotaciones son metadatos separados; no se insertan ni dibujan sobre el original. La relación con cálculos y resultados se ampliará cuando se implemente el expediente técnico y el sistema de informes.
+
+Los croquis se almacenan en el object store local `documentos` con categoría `CROQUIS`, sin un almacén binario duplicado. Las copias locales pasan a formato 5 e incluyen automáticamente el binario y sus metadatos dentro de `documentos`. La importación sigue aceptando formatos 1 a 4; valida las asociaciones proyecto/componente y comprueba SHA-256 antes de escribir los archivos.
+
+**Límites:** las miniaturas son una vista previa, no una interpretación técnica. La aplicación no reconoce automáticamente elementos, no extrae cotas, no escala imágenes, no modifica PDF y no genera geometría CAD. La identificación de elementos, mediciones, hipótesis y su relación con verificaciones queda bajo el control del ingeniero. SHA-256 acredita únicamente que los bytes comparados coinciden con la huella registrada; no prueba autoría, autenticidad ni validez técnica. Todo permanece en IndexedDB local y no se transmite a un servidor de Pilot_racks.
