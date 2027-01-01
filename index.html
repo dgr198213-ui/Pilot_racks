@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b4d">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="description" content="Pilot_racks: espacio local de trabajo para ingeniería y verificación técnica de estanterías industriales.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./app/styles.css">
+  <title>Pilot_racks · Espacio técnico local</title>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="marca"><span class="marca-icono">PR</span><div><h1>Pilot_racks</h1><p>Entorno técnico local</p></div></div>
+    <span class="etiqueta-local">Datos en este dispositivo</span>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="sobrelinea">PLATAFORMA INDEPENDIENTE DE FABRICANTES</p>
+      <h2>Tu espacio de ingeniería.<br>Tu documentación. Tus datos.</h2>
+      <p>Pilot_racks se ejecuta en tu navegador y guarda los espacios de trabajo y documentos en el almacenamiento local de este dispositivo. No se envían proyectos ni archivos a un servidor de Pilot_racks.</p>
+    </section>
+    <p id="estado" class="estado" role="status" aria-live="polite">Iniciando almacenamiento local…</p>
+    <p id="estadoAlmacen" class="nota"></p>
+    <section id="sinEspacios" class="panel">
+      <h2>Crear espacio de trabajo</h2>
+      <p>Un espacio separa la documentación, proyectos y registros de un profesional en este navegador y dispositivo.</p>
+      <form id="formEspacio" class="formulario">
+        <label>Nombre del espacio<input id="nombreEspacio" required maxlength="100" placeholder="Mi oficina técnica"></label>
+        <label>Profesional u organización<input id="profesional" maxlength="160" placeholder="Nombre (opcional)"></label>
+        <button type="submit">Crear espacio local</button>
+      </form>
+    </section>
+    <section id="panelTrabajo" hidden>
+      <div class="barra-espacio">
+        <label>Espacio activo<select id="espacioActivo"></select></label>
+        <button id="exportar" class="secundario" type="button">Exportar copia</button>
+        <label class="boton-archivo">Importar copia<input id="importar" type="file" accept="application/json,.json"></label>
+      </div>
+      <div class="columnas">
+        <section class="panel">
+          <h2>Nuevo proyecto</h2>
+          <form id="formProyecto" class="formulario">
+            <label>Nombre del proyecto<input id="nombreProyecto" required maxlength="160"></label>
+            <label>Cliente / instalación<input id="clienteProyecto" maxlength="160"></label>
+            <label>Sistema de almacenamiento<select id="sistemaProyecto"><option>Convencional</option><option>Compactación</option><option>Cantilever</option><option>Dinámica</option><option>Picking</option><option>Entreplanta</option><option>AS/RS</option><option>Multisistema</option><option>Sin clasificar</option></select></label>
+            <button type="submit">Guardar proyecto</button>
+          </form>
+          <h3>Proyectos del espacio</h3><div id="proyectos" class="lista"></div>
+        </section>
+        <section class="panel">
+          <h2>Biblioteca documental propia</h2>
+          <p>Los documentos se guardan localmente. Su incorporación no implica validación técnica.</p>
+          <form id="formDocumento" class="formulario">
+            <label>Archivo técnico<input id="archivo" type="file" required></label>
+            <label>Tipo de documento<select id="categoria"><option value="CATALOGO">Catálogo</option><option value="FICHA_TECNICA">Ficha técnica</option><option value="TABLA_CALCULO">Tabla de cálculo</option><option value="ENSAYO">Ensayo</option><option value="MANUAL">Manual</option><option value="PLANO">Plano</option><option value="OTRO">Otro</option></select></label>
+            <label>Fabricante<input id="fabricante" maxlength="160"></label>
+            <label>Referencia exacta<input id="referencia" maxlength="160"></label>
+            <button type="submit">Guardar documento en este dispositivo</button>
+          </form>
+          <h3>Documentos incorporados</h3><div id="documentos" class="lista"></div>
+        </section>
+      </div>
+    </section>
+    <section class="aviso">
+      <strong>Estado del producto:</strong> esta primera interfaz implementa almacenamiento local de espacios, proyectos y documentos, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
+    </section>
+  </main>
+  <footer><span>Pilot_racks · Aplicación local</span><span>Sin cuentas ni almacenamiento central de proyectos</span></footer>
+  <script type="module" src="./app/app.js"></script>
+</body>
+</html>
