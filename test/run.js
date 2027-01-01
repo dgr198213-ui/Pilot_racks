@@ -28,22 +28,24 @@ const complete = comprobarComponentesObligatorios({ requeridos: ['montante', 'la
 assert.equal(complete.estado, ESTADOS.REQUIERE_JUSTIFICACION_INGENIERO);
 assert.equal(comprobarComponentesObligatorios({ requeridos: [], componentes: [] }).estado, ESTADOS.SIN_EVIDENCIA);
 
+const contenidoDocumento = 'documento de prueba';
+const hash = calcularSha256(contenidoDocumento);
 const evidencia = {
   id: 'EV-TEST-001', fabricante: 'Fabricante ejemplo', referencia: 'REF-001',
-  documento: { nombre: 'Ficha de ensayo de prueba', revision: 'A', sha256: 'a'.repeat(64) },
+  documento: { nombre: 'Ficha de ensayo de prueba', revision: 'A', sha256: hash },
   estado: ESTADOS_EVIDENCIA.VIGENTE_VALIDADA,
   validacion: { estado: ESTADOS_VALIDACION.APROBADA, responsable: 'Revisor de prueba', fecha: '2026-12-15' },
   vigencia: { desde: '2026-01-01', hasta: null }
 };
 assert.equal(validarEstructuraEvidencia(evidencia), true);
-assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, true);
-assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Otro fabricante', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
-assert.equal(evaluarUsoEvidencia({ ...evidencia, estado: ESTADOS_EVIDENCIA.OBSOLETA }, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
-assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2025-12-31').utilizable, false);
+assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20', contenidoDocumento).utilizable, true);
+assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Otro fabricante', referencia: 'REF-001' }, '2026-12-20', contenidoDocumento).utilizable, false);
+assert.equal(evaluarUsoEvidencia({ ...evidencia, estado: ESTADOS_EVIDENCIA.OBSOLETA }, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20', contenidoDocumento).utilizable, false);
+assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2025-12-31', contenidoDocumento).utilizable, false);
 assert.throws(() => validarEstructuraEvidencia({ ...evidencia, documento: { ...evidencia.documento, sha256: 'no-hash' } }), /SHA-256/);
-const hash = calcularSha256('contenido de prueba');
-assert.equal(verificarIntegridad('contenido de prueba', hash).integro, true);
+assert.equal(verificarIntegridad(contenidoDocumento, hash).integro, true);
 assert.equal(verificarIntegridad('contenido alterado', hash).integro, false);
+assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
 assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x'], componentes: [{ id: 'x' }, { id: 'x' }] }), /duplicado/);
 
 console.log('OK: estados, núcleo mecánico, inventario y evidencias (24 comprobaciones).');
