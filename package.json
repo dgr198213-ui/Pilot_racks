@@ -1,11 +1,13 @@
 {
   "name": "pilot-racks",
-  "version": "0.7.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Aplicación local-first para ingeniería y verificación técnica de estanterías industriales",
   "scripts": {
-    "test": "node test/run.js && node test/datos-tecnicos.mjs",
+    "test": "node test/run.js && node test/datos-tecnicos.mjs && node test/croquis.mjs && node test/expediente.mjs && node test/reportes.mjs && node test/hallazgos.mjs",
     "verify": "node certificacion/cli.js escenarios/demo.json"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

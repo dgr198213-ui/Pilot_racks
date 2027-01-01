@@ -1,8 +1,11 @@
 import { validarDatoTecnico } from '../../certificacion/datos-tecnicos.mjs';
+import { detectarTipoCroquis, validarCroquis } from '../../certificacion/croquis.mjs';
+import { validarRegistroExpediente } from '../../certificacion/expediente.mjs';
+import { validarHallazgo } from '../../certificacion/hallazgos.mjs';
 
 const DB_NAME = 'pilot-racks-local';
-const DB_VERSION = 3;
-const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos'];
+const DB_VERSION = 5;
+const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente', 'hallazgos'];
 
 function abrirDB() {
   return new Promise((resolve, reject) => {
@@ -42,6 +45,18 @@ function abrirDB() {
         store.createIndex('proyectoId', 'proyectoId', { unique: false });
         store.createIndex('documentoId', 'documentoId', { unique: false });
         store.createIndex('datoRaizId', 'datoRaizId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('registrosExpediente')) {
+        const store = db.createObjectStore('registrosExpediente', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
+        store.createIndex('tipo', 'tipo', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('hallazgos')) {
+        const store = db.createObjectStore('hallazgos', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
+        store.createIndex('componenteId', 'componenteId', { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -155,84 +170,152 @@ export async function iniciarAlmacenLocal() {
     guardarDatoTecnico: async (espacioId, proyectoId, datos = {}) => {
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto no pertenece al espacio activo.');
-      const documentoId = String(datos.documentoId || '').trim();
-      if (!documentoId) throw new Error('Cada dato técnico debe proceder de un documento local.');
-      const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
-      if (!documento || documento.espacioId !== espacioId) throw new Error('El documento de origen no pertenece al espacio activo.');
+      const documentoId = String(datos.documentoId || '').trim() || null;
+      let documento = null;
+      if (documentoId) {
+        documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
+        if (!documento || documento.espacioId !== espacioId) throw new Error('El documento asociado no pertenece al espacio activo.');
+      }
       const idDato = id();
+      const decision = String(datos.decisionProfesional || '').trim();
+      const decisionProfesional = decision ? {
+        decision,
+        justificacion: String(datos.justificacionDecision || '').trim(),
+        responsable: String(datos.responsableDecision || '').trim(),
+        fecha: new Date().toISOString().slice(0, 10)
+      } : null;
       const dato = {
         id: idDato, datoRaizId: idDato, revision: 1, espacioId, proyectoId, documentoId,
-        fabricante: String(datos.fabricante || documento.fabricante || '').trim(),
-        referencia: String(datos.referencia || documento.referencia || '').trim(),
+        fabricante: String(datos.fabricante || '').trim(),
+        referencia: String(datos.referencia || '').trim(),
         revisionDocumento: String(datos.revisionDocumento || '').trim(),
         localizador: { pagina: String(datos.pagina || '').trim(), seccion: String(datos.seccion || '').trim(), tabla: String(datos.tabla || '').trim(), celda: String(datos.celda || '').trim() },
-        nombreDato: String(datos.nombreDato || '').trim(), valor: typeof datos.valor === 'number' ? datos.valor : String(datos.valor ?? '').trim(),
-        unidad: String(datos.unidad || '').trim(), condiciones: String(datos.condiciones || '').trim(),
-        origen: String(datos.origen || 'TRANSCRIPCION_MANUAL').trim(),
-        estado: 'PENDIENTE_VALIDACION', validacion: null, hashDocumento: documento.sha256,
+        nombreDato: String(datos.nombreDato || '').trim(),
+        valor: typeof datos.valor === 'number' ? datos.valor : String(datos.valor ?? '').trim(),
+        unidad: String(datos.unidad || '').trim(),
+        condiciones: String(datos.condiciones || '').trim(),
+        origen: String(datos.origen || 'FUENTE_DECLARADA').trim(),
+        estadoFuente: String(datos.estadoFuente || 'NO_VERIFICADO').trim(),
+        decisionProfesional,
+        hashDocumento: documento?.sha256 || null,
         ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString()
       };
-      if (!dato.fabricante || !dato.referencia || !dato.revisionDocumento || !dato.nombreDato || dato.valor === '' || !dato.unidad || !dato.condiciones) throw new Error('Completa fabricante, referencia, revisión documental, dato, valor, unidad y condiciones.');
-      if (!Object.values(dato.localizador).some(Boolean)) throw new Error('Indica página, sección, tabla o celda de origen.');
-      validarDatoTecnico(dato, { espacioId, proyectoIds: new Set([proyectoId]), documento });
-      if (documento.fabricante && dato.fabricante !== documento.fabricante) throw new Error('El fabricante del dato no coincide con los metadatos del documento.');
-      if (documento.referencia && dato.referencia !== documento.referencia) throw new Error('La referencia del dato no coincide con los metadatos del documento.');
+      validarDatoTecnico(dato, { espacioId, proyectoIds: new Set([proyectoId]) });
       await transaccion(db, ['datosTecnicos'], 'readwrite', tx => tx.objectStore('datosTecnicos').add(dato));
-      await registrarEvento(db, espacioId, 'DATO_TECNICO_REGISTRADO_PENDIENTE', { datoId: dato.id, proyectoId, documentoId, hashDocumento: dato.hashDocumento });
+      await registrarEvento(db, espacioId, 'DATO_TECNICO_REGISTRADO', {
+        datoId: dato.id, proyectoId, documentoId, origen: dato.origen,
+        decisionProfesional: decisionProfesional?.decision || 'SIN_DECISION_REGISTRADA'
+      });
       return dato;
     },
     listarDatosTecnicos: async espacioId => {
       const store = db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos');
       return peticion(store.index('espacioId').getAll(espacioId));
     },
-    aprobarDatoTecnico: async (espacioId, datoId, responsable) => {
-      const dato = await peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').get(datoId));
-      if (!dato || dato.espacioId !== espacioId) throw new Error('El dato técnico no pertenece al espacio activo.');
-      if (dato.estado !== 'PENDIENTE_VALIDACION') throw new Error('Solo se pueden aprobar datos pendientes. Para corregir un dato aprobado, crea una nueva revisión.');
-      const nombreResponsable = String(responsable || '').trim();
-      if (!nombreResponsable) throw new Error('Identifica al responsable de la revisión humana.');
-      const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(dato.documentoId));
-      if (!documento || documento.espacioId !== espacioId) throw new Error('No se encuentra el documento original local.');
-      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(dato.proyectoId));
-      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto asociado ya no pertenece al espacio activo.');
-      if (documento.fabricante && dato.fabricante !== documento.fabricante) throw new Error('El fabricante no coincide con el documento original.');
-      if (documento.referencia && dato.referencia !== documento.referencia) throw new Error('La referencia no coincide con el documento original.');
-      const hashActual = await hashArchivo(documento.blob);
-      if (hashActual !== dato.hashDocumento || documento.sha256 !== dato.hashDocumento) throw new Error('El documento original no supera la comprobación SHA-256.');
-      const validacion = { estado: 'APROBADA', responsable: nombreResponsable, fecha: new Date().toISOString().slice(0, 10), hashComprobado: hashActual };
-      const actualizado = { ...dato, estado: 'APROBADO', validacion, actualizado: new Date().toISOString() };
-      validarDatoTecnico(actualizado, { espacioId, proyectoIds: new Set([dato.proyectoId]), documento });
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(['datosTecnicos', 'auditoria'], 'readwrite');
-        tx.objectStore('datosTecnicos').put(actualizado);
-        tx.objectStore('auditoria').add({ id: id(), espacioId, tipo: 'DATO_TECNICO_APROBADO', detalle: { datoId, revision: dato.revision, responsable: nombreResponsable, documentoId: dato.documentoId, hashDocumento: hashActual }, fecha: new Date().toISOString() });
-        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('Aprobación cancelada.'));
-      });
-      return actualizado;
-    },
     crearRevisionDatoTecnico: async (espacioId, datoId, cambios = {}) => {
       const anterior = await peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').get(datoId));
       if (!anterior || anterior.espacioId !== espacioId) throw new Error('El dato técnico no pertenece al espacio activo.');
-      const documentoId = String(cambios.documentoId || anterior.documentoId);
-      const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
-      if (!documento || documento.espacioId !== espacioId) throw new Error('El nuevo documento de origen no pertenece al espacio activo.');
+      const documentoId = Object.prototype.hasOwnProperty.call(cambios, 'documentoId')
+        ? (String(cambios.documentoId || '').trim() || null)
+        : (anterior.documentoId || null);
+      let documento = null;
+      if (documentoId) {
+        documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
+        if (!documento || documento.espacioId !== espacioId) throw new Error('El documento asociado no pertenece al espacio activo.');
+      }
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(anterior.proyectoId));
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto asociado ya no pertenece al espacio activo.');
       const nuevoId = id();
-      const nuevo = { ...anterior, ...cambios, id: nuevoId, espacioId: anterior.espacioId, proyectoId: anterior.proyectoId, datoRaizId: anterior.datoRaizId || anterior.id, revision: anterior.revision + 1, documentoId, hashDocumento: documento.sha256, estado: 'PENDIENTE_VALIDACION', validacion: null, ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString() };
-      validarDatoTecnico(nuevo, { espacioId, proyectoIds: new Set([nuevo.proyectoId]), documento });
-      if (documento.fabricante && nuevo.fabricante !== documento.fabricante) throw new Error('El fabricante de la nueva revisión no coincide con el documento.');
-      if (documento.referencia && nuevo.referencia !== documento.referencia) throw new Error('La referencia de la nueva revisión no coincide con el documento.');
+      const nuevo = {
+        ...anterior, ...cambios, id: nuevoId, espacioId: anterior.espacioId, proyectoId: anterior.proyectoId,
+        datoRaizId: anterior.datoRaizId || anterior.id, revision: (anterior.revision || 1) + 1,
+        documentoId, hashDocumento: documento?.sha256 || null,
+        creado: new Date().toISOString(), actualizado: new Date().toISOString()
+      };
+      validarDatoTecnico(nuevo, { espacioId, proyectoIds: new Set([nuevo.proyectoId]) });
       await transaccion(db, ['datosTecnicos'], 'readwrite', tx => tx.objectStore('datosTecnicos').add(nuevo));
       await registrarEvento(db, espacioId, 'NUEVA_REVISION_DATO_TECNICO', { datoAnteriorId: anterior.id, datoNuevoId: nuevoId, revision: nuevo.revision });
       return nuevo;
+    },
+    guardarRegistroExpediente: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del registro no pertenece al espacio activo.');
+      const documentoIds = [...new Set((datos.documentoIds || []).map(value => String(value).trim()).filter(Boolean))];
+      for (const documentoId of documentoIds) {
+        const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
+        if (!documento || documento.espacioId !== espacioId) throw new Error('Uno de los documentos asociados no pertenece al espacio activo.');
+        if (documento.proyectoId && documento.proyectoId !== proyectoId) throw new Error('Un documento vinculado a otro proyecto no se puede asociar a este expediente; utiliza documentos compartidos o del mismo proyecto.');
+      }
+      const registro = {
+        id: id(), espacioId, proyectoId, tipo: String(datos.tipo || '').trim(),
+        estado: String(datos.estado || 'BORRADOR').trim(),
+        responsable: String(datos.responsable || '').trim(),
+        datos: datos.campos && typeof datos.campos === 'object' ? datos.campos : {},
+        documentoIds, revision: 1,
+        creado: new Date().toISOString(), actualizado: new Date().toISOString()
+      };
+      validarRegistroExpediente(registro, { espacioId, proyectoIds: new Set([proyectoId]), documentoIds: new Set(documentoIds) });
+      await transaccion(db, ['registrosExpediente'], 'readwrite', tx => tx.objectStore('registrosExpediente').add(registro));
+      await registrarEvento(db, espacioId, 'REGISTRO_EXPEDIENTE_CREADO', {
+        registroId: registro.id, proyectoId, tipo: registro.tipo, estado: registro.estado, documentoIds
+      });
+      return registro;
+    },
+    listarRegistrosExpediente: async espacioId => {
+      const store = db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
+    guardarHallazgo: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del hallazgo no pertenece al espacio activo.');
+      const componenteId = String(datos.componenteId || '').trim() || null;
+      if (componenteId) {
+        const componente = await peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').get(componenteId));
+        if (!componente || componente.espacioId !== espacioId || componente.proyectoId !== proyectoId) throw new Error('El componente del hallazgo no pertenece al proyecto.');
+      }
+      const croquisIds = [...new Set((datos.croquisIds || []).map(value => String(value).trim()).filter(Boolean))];
+      for (const croquisId of croquisIds) {
+        const croquis = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(croquisId));
+        if (!croquis || croquis.categoria !== 'CROQUIS' || croquis.espacioId !== espacioId || croquis.proyectoId !== proyectoId) throw new Error('Cada croquis asociado debe pertenecer al mismo proyecto.');
+      }
+      const hallazgo = {
+        id: id(), espacioId, proyectoId, componenteId, croquisIds,
+        codigo: String(datos.codigo || '').trim(), titulo: String(datos.titulo || '').trim(),
+        descripcion: String(datos.descripcion || '').trim(), ubicacion: String(datos.ubicacion || '').trim(),
+        clasificacion: String(datos.clasificacion || 'PENDIENTE_EVALUACION'),
+        estado: String(datos.estado || 'ABIERTO'), fechaDeteccion: String(datos.fechaDeteccion || new Date().toISOString().slice(0,10)),
+        responsable: String(datos.responsable || '').trim(), medidasInmediatas: String(datos.medidasInmediatas || '').trim(),
+        accionCorrectora: String(datos.accionCorrectora || '').trim(), fechaLimite: String(datos.fechaLimite || '').trim(),
+        referencia: String(datos.referencia || '').trim(), decisionProfesional: String(datos.decisionProfesional || '').trim(),
+        justificacion: String(datos.justificacion || '').trim(), cierre: String(datos.cierre || '').trim(),
+        fechaCierre: String(datos.fechaCierre || '').trim(), creado: new Date().toISOString(), actualizado: new Date().toISOString()
+      };
+      const componentes = await peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId));
+      const documentos = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId));
+      validarHallazgo(hallazgo, {
+        espacioId, proyectoIds: new Set([proyectoId]),
+        componenteIds: new Set(componentes.filter(item => item.proyectoId === proyectoId).map(item => item.id)),
+        croquisIds: new Set(documentos.filter(item => item.categoria === 'CROQUIS' && item.proyectoId === proyectoId).map(item => item.id))
+      });
+      await transaccion(db, ['hallazgos'], 'readwrite', tx => tx.objectStore('hallazgos').add(hallazgo));
+      await registrarEvento(db, espacioId, 'HALLAZGO_REGISTRADO', { hallazgoId: hallazgo.id, proyectoId, componenteId, croquisIds, clasificacion: hallazgo.clasificacion });
+      return hallazgo;
+    },
+    listarHallazgos: async espacioId => {
+      const store = db.transaction(['hallazgos'], 'readonly').objectStore('hallazgos');
+      return peticion(store.index('espacioId').getAll(espacioId));
     },
     guardarDocumento: async (espacioId, file, datos = {}) => {
       if (!(file instanceof Blob)) throw new Error('Selecciona un archivo válido.');
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('El espacio de trabajo no existe en este dispositivo.');
+      const proyectoId = String(datos.proyectoId || '').trim() || null;
+      if (proyectoId) {
+        const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+        if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del documento no pertenece al espacio activo.');
+      }
       const documento = {
-        id: id(), espacioId, nombre: file.name || 'documento-sin-nombre', tipoMime: file.type || 'application/octet-stream',
+        id: id(), espacioId, proyectoId, nombre: file.name || 'documento-sin-nombre', tipoMime: file.type || 'application/octet-stream',
         tamanoBytes: file.size, sha256: await hashArchivo(file), blob: file,
         fabricante: String(datos.fabricante || '').trim(), referencia: String(datos.referencia || '').trim(),
         categoria: String(datos.categoria || 'OTRO'), estadoValidacion: 'PENDIENTE_VALIDACION',
@@ -241,6 +324,39 @@ export async function iniciarAlmacenLocal() {
       await transaccion(db, ['documentos'], 'readwrite', tx => tx.objectStore('documentos').add(documento));
       await registrarEvento(db, espacioId, 'DOCUMENTO_INCORPORADO', { documentoId: documento.id, nombre: documento.nombre, sha256: documento.sha256 });
       return { ...documento, blob: undefined };
+    },
+    guardarCroquis: async (espacioId, proyectoId, file, datos = {}) => {
+      if (!(file instanceof Blob)) throw new Error('Selecciona un archivo gráfico o PDF válido.');
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del croquis no pertenece al espacio activo.');
+      const componenteId = String(datos.componenteId || '').trim() || null;
+      if (componenteId) {
+        const componente = await peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').get(componenteId));
+        if (!componente || componente.espacioId !== espacioId || componente.proyectoId !== proyectoId) {
+          throw new Error('El componente asociado no pertenece al proyecto seleccionado.');
+        }
+      }
+      const tipoAdjunto = detectarTipoCroquis(file);
+      const croquis = {
+        id: id(), espacioId, proyectoId, componenteId,
+        nombre: file.name || 'croquis-sin-nombre',
+        titulo: String(datos.titulo || '').trim() || file.name || 'Croquis sin título',
+        tipoMime: file.type || ({ PDF: 'application/pdf', JPG: 'image/jpeg', JPEG: 'image/jpeg', PNG: 'image/png', WEBP: 'image/webp', HEIC: 'image/heic', HEIF: 'image/heif' }[tipoAdjunto]),
+        tipoAdjunto, tamanoBytes: file.size, sha256: await hashArchivo(file), blob: file,
+        categoria: 'CROQUIS', identificadorCroquis: String(datos.identificador || '').trim(),
+        revision: String(datos.revision || '').trim(), autor: String(datos.autor || '').trim(),
+        procedencia: String(datos.procedencia || '').trim(), referencias: String(datos.referencias || '').trim(),
+        observaciones: String(datos.observaciones || '').trim(),
+        etiquetas: String(datos.etiquetas || '').split(',').map(item => item.trim()).filter(Boolean),
+        estadoValidacion: 'PENDIENTE_VALIDACION', incorporado: new Date().toISOString()
+      };
+      validarCroquis(croquis, { espacioId, proyectoIds: new Set([proyectoId]) });
+      await transaccion(db, ['documentos'], 'readwrite', tx => tx.objectStore('documentos').add(croquis));
+      await registrarEvento(db, espacioId, 'CROQUIS_INCORPORADO', {
+        croquisId: croquis.id, proyectoId, componenteId, nombre: croquis.nombre, sha256: croquis.sha256
+      });
+      const { blob, ...metadata } = croquis;
+      return metadata;
     },
     listarDocumentos: async espacioId => {
       const store = db.transaction(['documentos'], 'readonly').objectStore('documentos');
@@ -254,13 +370,15 @@ export async function iniciarAlmacenLocal() {
     exportarCopia: async espacioId => {
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('Espacio de trabajo no encontrado.');
-      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos] = await Promise.all([
+      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos] = await Promise.all([
         peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['metodos'], 'readonly').objectStore('metodos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId)),
-        peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').index('espacioId').getAll(espacioId))
+        peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['hallazgos'], 'readonly').objectStore('hallazgos').index('espacioId').getAll(espacioId))
       ]);
       const archivos = await Promise.all(documentos.map(async doc => {
         const bytes = new Uint8Array(await doc.blob.arrayBuffer());
@@ -268,7 +386,7 @@ export async function iniciarAlmacenLocal() {
         for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
       }));
-      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 3, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos };
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 7, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos };
     },
     cerrar: () => db.close()
   };

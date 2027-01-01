@@ -21,6 +21,12 @@ jobs:
           node --input-type=module --check < app/app.js
           node --input-type=module --check < app/local/almacen-local.js
           node --input-type=module --check < certificacion/datos-tecnicos.mjs
+          node --input-type=module --check < certificacion/croquis.mjs
+          node --input-type=module --check < certificacion/expediente.mjs
+          node --input-type=module --check < app/reportes.mjs
+          node --input-type=module --check < app/hallazgos.mjs
+          node --input-type=module --check < certificacion/informe-html.mjs
+          node --input-type=module --check < certificacion/hallazgos.mjs
           node --check sw.js
       - name: Run unit tests
         run: npm test

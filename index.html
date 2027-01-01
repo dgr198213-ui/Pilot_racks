@@ -82,7 +82,7 @@
           <form id="formProyecto" class="formulario">
             <label>Nombre del proyecto<input id="nombreProyecto" required maxlength="160"></label>
             <label>Cliente / instalación<input id="clienteProyecto" maxlength="160"></label>
-            <label>Sistema de almacenamiento<select id="sistemaProyecto"><option>Convencional</option><option>Compactación</option><option>Cantilever</option><option>Dinámica</option><option>Picking</option><option>Entreplanta</option><option>AS/RS</option><option>Multisistema</option><option>Sin clasificar</option></select></label>
+            <label>Sistema de almacenamiento<select id="sistemaProyecto"><option>Convencional</option><option>Compactación</option><option>Cantilever</option><option>Dinámica</option><option>Picking</option><option>Entreplanta</option><option>AS/RS</option><option>Multisistema</option><option>Fabricación propia / independiente</option><option>Sin clasificar</option></select></label>
             <button type="submit">Guardar proyecto</button>
           </form>
           <h3>Proyectos del espacio</h3><div id="proyectos" class="lista"></div>
@@ -91,8 +91,9 @@
           <h2>Biblioteca documental propia</h2>
           <p>Los documentos se guardan localmente. Su incorporación no implica validación técnica.</p>
           <form id="formDocumento" class="formulario">
+            <label>Proyecto asociado (opcional; vacío = biblioteca compartida)<select id="proyectoDocumento"><option value="">Biblioteca compartida</option></select></label>
             <label>Archivo técnico<input id="archivo" type="file" required></label>
-            <label>Tipo de documento<select id="categoria"><option value="CATALOGO">Catálogo</option><option value="FICHA_TECNICA">Ficha técnica</option><option value="TABLA_CALCULO">Tabla de cálculo</option><option value="ENSAYO">Ensayo</option><option value="MANUAL">Manual</option><option value="PLANO">Plano</option><option value="OTRO">Otro</option></select></label>
+            <label>Tipo de documento<select id="categoria"><option value="CATALOGO">Catálogo</option><option value="FICHA_TECNICA">Ficha técnica</option><option value="TABLA_CALCULO">Tabla de cálculo</option><option value="ENSAYO">Ensayo</option><option value="MANUAL">Manual</option><option value="PLANO">Plano</option><option value="ESPECIFICACION_CONTRACTUAL">Especificaciones contractuales</option><option value="PLANOS_INSTALACION">Planos de instalación</option><option value="PLACAS_CARGA">Placas de características/cargas</option><option value="MANUAL_PROVEEDOR">Manual del proveedor</option><option value="NOMBRAMIENTO_PRSES">Nombramiento PRSES</option><option value="PROCEDIMIENTO_PRSES">Procedimiento PRSES</option><option value="VALIDACION_ESTATICA">Validación estática</option><option value="VALIDACION_MONTAJE">Validación de montaje</option><option value="VALIDACION_DOCUMENTAL">Validación documental</option><option value="INSPECCION_EXPERTO">Inspección por experto</option><option value="OTRO">Otro</option></select></label>
             <label>Fabricante<input id="fabricante" maxlength="160"></label>
             <label>Referencia exacta<input id="referencia" maxlength="160"></label>
             <button type="submit">Guardar documento en este dispositivo</button>
@@ -100,39 +101,100 @@
           <h3>Documentos incorporados</h3><div id="documentos" class="lista"></div>
         </section>
       </div>
+      <section class="panel">
+        <h2>Expediente técnico y validación</h2>
+        <p>Registra los documentos del expediente y crea borradores estructurados de los siete documentos modelo. El inventario indica si un archivo está incorporado en esta biblioteca local; no declara que sea suficiente, vigente o conforme. La decisión y firma corresponden a la persona competente.</p>
+        <h3>Control de documentación del proyecto</h3>
+        <div id="checklistExpediente" class="lista"></div>
+        <h3>Registrar un documento de validación o inspección</h3>
+        <form id="formRegistroExpediente" class="formulario">
+          <label>Proyecto<select id="proyectoExpediente" required></select></label>
+          <label>Plantilla<select id="tipoRegistroExpediente" required>
+            <option value="CERTIFICADO_VALIDACION_USO">Certificado de validación para su uso</option>
+            <option value="ANEXO_CUALIFICACION_EXPERTO">Anexo de cualificación del experto</option>
+            <option value="INFORME_VALIDACION">Informe técnico de validación</option>
+            <option value="ACTA_VALIDACION_ESTATICA">Acta de validación estática</option>
+            <option value="ACTA_VALIDACION_MONTAJE">Acta de validación de montaje</option>
+            <option value="ACTA_VALIDACION_DOCUMENTAL">Acta de validación documental</option>
+            <option value="INFORME_INSPECCION_EXPERTO">Informe de inspección por experto</option>
+          </select></label>
+          <label>Estado del registro<select id="estadoRegistroExpediente"><option value="BORRADOR">Borrador</option><option value="EN_REVISION">En revisión</option><option value="EMITIDO">Emitido (declarado por el usuario)</option><option value="SUSTITUIDO">Sustituido</option><option value="ANULADO">Anulado</option></select></label>
+          <label>Responsable / persona competente<input id="responsableRegistroExpediente" maxlength="180"></label>
+          <label>Documentos locales relacionados (puedes seleccionar varios)<select id="documentosExpediente" multiple size="5"></select></label>
+          <div id="camposPlantillaExpediente" class="formulario"></div>
+          <button type="submit">Guardar registro en el expediente local</button>
+        </form>
+        <h3>Registros de validación e inspección</h3><div id="registrosExpediente" class="lista"></div>
+        <p class="nota">Las plantillas son ayudas de cumplimentación basadas en las referencias normativas indicadas; no reproducen íntegramente las normas ni garantizan por sí solas su cumplimiento. No se genera una firma ni se acredita la cualificación automáticamente.</p>
+      </section>
+      <section class="panel">
+        <h2>Croquis y evidencias gráficas</h2>
+        <p>Incorpora fotografías de la instalación, croquis manuales fotografiados o escaneados, imágenes y PDF. Pilot_racks conserva el archivo original y permite asociarlo a un proyecto y, opcionalmente, a un componente. Las referencias, cotas, mediciones y observaciones se registran como texto independiente: no se dibuja ni se modifica el original.</p>
+        <form id="formCroquis" class="formulario">
+          <label>Proyecto<select id="proyectoCroquis" required></select></label>
+          <label>Componente asociado (opcional)<select id="componenteCroquis"><option value="">Croquis general del proyecto</option></select></label>
+          <label>Título descriptivo<input id="tituloCroquis" required maxlength="180" placeholder="Ej. Croquis de planta de la instalación"></label>
+          <label>Archivo original<input id="archivoCroquis" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
+          <div class="rejilla">
+            <label>Identificador de croquis<input id="identificadorCroquis" maxlength="80" placeholder="Ej. CR-01"></label>
+            <label>Revisión<input id="revisionCroquis" maxlength="40"></label>
+          </div>
+          <div class="rejilla">
+            <label>Autor / responsable declarado<input id="autorCroquis" maxlength="160"></label>
+            <label>Procedencia<input id="procedenciaCroquis" maxlength="200" placeholder="Fotografía de visita, croquis del cliente…"></label>
+          </div>
+          <label>Referencias, cotas y mediciones (texto)<textarea id="referenciasCroquis" rows="3" maxlength="3000" placeholder="Ej. Eje A–B; luz medida 2.700 mm; altura indicada…"></textarea></label>
+          <label>Observaciones técnicas<textarea id="observacionesCroquis" rows="3" maxlength="3000" placeholder="Describe elementos, daños, hipótesis o aspectos pendientes de comprobar."></textarea></label>
+          <label>Etiquetas (separadas por comas)<input id="etiquetasCroquis" maxlength="300" placeholder="planta, bastidor, visita"></label>
+          <button type="submit">Incorporar croquis al expediente local</button>
+        </form>
+        <h3>Croquis incorporados</h3><div id="croquis" class="lista"></div>
+        <p class="nota">El original no se altera. Las miniaturas son vistas previas locales; HEIC/HEIF y PDF pueden requerir una aplicación del dispositivo para visualizarse. SHA-256 permite comprobar integridad, no autenticidad ni validez técnica.</p>
+      </section>
     </section>
       <section class="panel">
-        <h2>Datos técnicos y trazabilidad documental</h2>
-        <p>Registra datos transcritos de un documento local. La extracción asistida por IA, si se incorpora en el futuro, solo podrá generar borradores. Cada dato requiere localización exacta y revisión humana antes de poder considerarse aprobado.</p>
+        <h2>Datos técnicos y trazabilidad profesional</h2>
+        <p>Registra datos procedentes de documentación de fabricante, ensayos, cálculos propios, tablas, bibliografía, mediciones o cualquier fuente que el ingeniero considere aplicable. No es obligatorio disponer de fabricante ni de documento local. Los avisos informan; no sustituyen ni bloquean el criterio profesional.</p>
         <form id="formDatoTecnico" class="formulario">
           <label>Proyecto<select id="proyectoDato" required></select></label>
-          <label>Documento de origen<select id="documentoDato" required><option value="">Selecciona un documento local</option></select></label>
-          <label>Fabricante exacto<input id="fabricanteDato" required maxlength="160"></label>
-          <label>Referencia exacta<input id="referenciaDato" required maxlength="160"></label>
-          <label>Revisión del documento<input id="revisionDocumentoDato" required maxlength="80" placeholder="Ej. Rev. B / edición 2024"></label>
+          <label>Documento local de origen (opcional)<select id="documentoDato"><option value="">Sin documento asociado</option></select></label>
           <div class="rejilla">
-            <label>Página<input id="paginaDato" maxlength="40" placeholder="Ej. 18"></label>
+            <label>Fabricante / autor (opcional)<input id="fabricanteDato" maxlength="160" placeholder="Puede quedar sin identificar"></label>
+            <label>Referencia (opcional)<input id="referenciaDato" maxlength="160"></label>
+          </div>
+          <label>Revisión / edición de la fuente (opcional)<input id="revisionDocumentoDato" maxlength="80"></label>
+          <div class="rejilla">
+            <label>Página<input id="paginaDato" maxlength="40"></label>
             <label>Sección<input id="seccionDato" maxlength="120"></label>
             <label>Tabla<input id="tablaDato" maxlength="80"></label>
             <label>Celda / fila<input id="celdaDato" maxlength="80"></label>
           </div>
-          <label>Nombre del dato técnico<input id="nombreDato" required maxlength="160" placeholder="Ej. Momento resistente declarado"></label>
+          <label>Nombre del dato técnico<input id="nombreDato" required maxlength="160" placeholder="Ej. Límite elástico adoptado"></label>
           <div class="rejilla">
-            <label>Valor<input id="valorDato" required maxlength="100" placeholder="Valor literal del documento"></label>
-            <label>Unidad<input id="unidadDato" required maxlength="40" placeholder="Ej. kN·m"></label>
+            <label>Valor<input id="valorDato" required maxlength="100" placeholder="Valor numérico o texto"></label>
+            <label>Unidad (si procede)<input id="unidadDato" maxlength="40" placeholder="Ej. N/mm²"></label>
           </div>
-          <label>Condiciones de aplicación<input id="condicionesDato" required maxlength="1000" placeholder="Configuración, perfil, longitud, hipótesis, límites..."></label>
-          <label>Origen del registro<select id="origenDato"><option value="TRANSCRIPCION_MANUAL">Transcripción manual</option><option value="PROPUESTA_ASISTIDA">Propuesta asistida externa (borrador)</option></select></label>
-          <button type="submit">Guardar dato pendiente de revisión</button>
+          <label>Condiciones, hipótesis y ámbito de aplicación (opcional)<textarea id="condicionesDato" rows="2" maxlength="2000" placeholder="Geometría, material, temperatura, configuración, límites..."></textarea></label>
+          <div class="rejilla">
+            <label>Origen del dato<select id="origenDato"><option value="TRANSCRIPCION_MANUAL">Transcripción manual</option><option value="ENSAYO">Ensayo / caracterización</option><option value="CALCULO_PROPIO">Cálculo propio</option><option value="TABLA_TECNICA">Tabla técnica</option><option value="BIBLIOGRAFIA">Bibliografía / norma</option><option value="MEDICION">Medición</option><option value="EXPERIENCIA_PROFESIONAL">Experiencia profesional</option><option value="PROPUESTA_ASISTIDA">Propuesta asistida externa</option><option value="OTRO">Otro</option></select></label>
+            <label>Estado declarado de la fuente<select id="estadoFuenteDato"><option value="NO_VERIFICADO">No verificado / no especificado</option><option value="VIGENTE">Vigente según el profesional</option><option value="ANTIGUO">Antiguo</option><option value="PENDIENTE">Pendiente de comprobación</option><option value="NO_ESPECIFICADO">No aplicable / desconocido</option></select></label>
+          </div>
+          <h3>Decisión del ingeniero</h3>
+          <label>Decisión (opcional)<select id="decisionDato"><option value="">Sin decisión registrada todavía</option><option value="UTILIZAR">Utilizar</option><option value="UTILIZAR_CON_RESERVAS">Utilizar con reservas</option><option value="NO_UTILIZAR">No utilizar</option></select></label>
+          <label>Justificación / reservas<textarea id="justificacionDecisionDato" rows="2" maxlength="2000" placeholder="Indica por qué el dato se considera aplicable y las limitaciones asumidas"></textarea></label>
+          <label>Profesional responsable de la decisión (opcional)<input id="responsableDecisionDato" maxlength="160"></label>
+          <button type="submit">Guardar dato técnico</button>
         </form>
         <h3>Datos técnicos registrados</h3><div id="datosTecnicos" class="lista"></div>
-        <p class="nota">La aprobación registra el nombre declarado del revisor y la huella comprobada del archivo local. No autentica la identidad ni convierte el registro local en una auditoría inmutable. Los datos aprobados siguen sin estar conectados al motor de cálculo en esta fase.</p>
+        <p class="nota">La aplicación conserva la procedencia y las decisiones declaradas. El hash permite detectar cambios en el archivo, no demuestra autenticidad ni validez técnica. Un dato antiguo, sin fabricante, sin referencia o sin documento puede registrarse y evaluarse; sus limitaciones deben quedar justificadas en el expediente.</p>
       </section>
     <section class="aviso">
-      <strong>Estado del producto:</strong> esta versión incorpora espacios, proyectos, documentos, inventario de componentes, métodos y datos técnicos versionados en almacenamiento local, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
+      <strong>Estado del producto:</strong> esta versión incorpora espacios, proyectos, documentos, croquis y evidencias gráficas, inventario de componentes, métodos y datos técnicos versionados en almacenamiento local, además de copias de seguridad JSON. El motor de cálculo existente sigue siendo experimental. No se emiten certificados ni se validan automáticamente documentos o métodos.
     </section>
   </main>
   <footer><span>Pilot_racks · Aplicación local</span><span>Sin cuentas ni almacenamiento central de proyectos</span></footer>
+  <script type="module" src="./app/reportes.mjs"></script>
+  <script type="module" src="./app/hallazgos.mjs"></script>
   <script type="module" src="./app/app.js"></script>
 </body>
 </html>

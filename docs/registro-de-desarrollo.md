@@ -126,3 +126,100 @@
 - Las copias locales pasan a formato 3, incluyen los datos técnicos y mantienen importación de formatos 1 y 2. La importación comprueba esquema, ámbito, proyecto, documento y huella.
 - Se añaden 15 comprobaciones específicas de datos técnicos y CI comprueba la sintaxis del módulo.
 - Límite: el nombre del revisor es una declaración local, no autenticación. La auditoría no es inmutable. El motor y la CLI aún no consumen estos datos locales. No se emiten certificados.
+
+
+## 2027-01-01 — Datos técnicos bajo criterio profesional (v0.8.0)
+
+- Se rediseña `certificacion/datos-tecnicos.mjs`: fabricante, referencia, revisión, localizador, documento, unidad, condiciones y hash dejan de ser requisitos universales. Se mantienen los campos matemáticos y de ámbito que realmente necesita el registro.
+- Se incorporan estados declarativos de fuente (`VIGENTE`, `ANTIGUO`, `PENDIENTE`, `NO_VERIFICADO`, `NO_ESPECIFICADO`) y decisiones profesionales (`UTILIZAR`, `UTILIZAR_CON_RESERVAS`, `NO_UTILIZAR`). La decisión con reservas exige justificación.
+- Las fuentes antiguas, no verificadas, sin fabricante/referencia, con discrepancias o con hash distinto generan advertencias. No existe aprobación previa de Pilot_racks como condición de uso.
+- La interfaz permite registrar datos de ensayos, cálculos propios, tablas, bibliografía, mediciones y experiencia profesional, además de fuentes comerciales. El documento local es opcional.
+- Se elimina de la interfaz el flujo de “revisar y aprobar” como puerta de entrada al uso. La decisión se declara y conserva como responsabilidad profesional.
+- El motor experimental de viga realiza la operación con la resistencia introducida, aunque no exista evidencia documental estructurada. La falta o discrepancia de evidencia pasa a advertencias; los controles matemáticos de entradas permanecen.
+- Las copias locales pasan a formato 4; la importación admite formatos 1 a 4. Los archivos incluidos siguen sujetos a comprobación SHA-256; una discrepancia de hash entre el dato y el documento no elimina automáticamente el registro.
+- Se incorpora la categoría de proyecto “Fabricación propia / independiente”.
+- Se actualiza la caché del service worker a `pilot-racks-shell-v3`.
+
+### Límites pendientes
+
+- CI remoto: run `53186344853` falló en `test/datos-tecnicos.mjs` por un fixture que comparaba una huella con el mismo valor; se corrigió el escenario de prueba. Run `53186411243` (commit `2172a85778b89df51415802cc511671f391c9d12`) completó con éxito sintaxis, `npm test` y `npm run verify`.
+- Pendiente probar en navegador la creación, exportación e importación de datos sin fabricante ni documento.
+- Conectar de forma explícita los datos técnicos seleccionados al motor de cálculo de proyectos, preservando advertencias y decisiones.
+- Desarrollar módulos completos de caracterización de materiales, soldaduras, uniones, estabilidad, anclajes y cimentación/suelo.
+- No se ha habilitado emisión automática ni certificación legal.
+
+
+## 2027-01-01 — Croquis y evidencias gráficas locales (v0.9.0)
+
+- Se incorpora `certificacion/croquis.mjs` para reconocer formatos admitidos y validar metadatos, huella y asociaciones.
+- Se amplía el almacén documental existente; no se crea un segundo almacén de binarios. Los croquis se guardan en IndexedDB como documentos de categoría `CROQUIS`.
+- Formatos reconocidos: PDF, JPG/JPEG, PNG, WebP y HEIC/HEIF. No se convierte ni modifica el archivo original.
+- Cada registro requiere proyecto y admite componente opcional del mismo proyecto. Conserva título, identificador, revisión, autor/procedencia declarados, referencias, observaciones y etiquetas.
+- La interfaz muestra miniaturas locales para JPG/JPEG, PNG y WebP y permite descargar el original sin modificaciones. PDF y HEIC/HEIF se conservan aunque la previsualización dependa del dispositivo.
+- Las referencias, cotas y mediciones se registran como texto independiente; no se implementa dibujo sobre la imagen ni edición CAD.
+- Las copias locales pasan a formato 5. Los binarios y metadatos se exportan dentro de la colección documental; la importación mantiene compatibilidad con formatos 1–4, valida asociaciones y verifica SHA-256.
+- Se actualiza el shell PWA a `pilot-racks-shell-v4` e incluye el módulo de contrato de croquis.
+- Se añade `test/croquis.mjs` para formatos admitidos, discrepancias MIME/extensión, metadatos y asociaciones. CI remoto: run 53188073006 para el commit 24bf7641df633bb2dd009c61aa122f2e298f8207 completó con éxito el workflow de pruebas. El run `53188280394` para el commit `cbe03a27acc579bed304eebb9a7e4a27a63c95cb` completó con éxito: sintaxis de módulos, `npm test` y `npm run verify`.
+
+### Límites pendientes
+
+- La miniatura no constituye una lectura técnica ni una medición calibrada. No hay reconocimiento automático de elementos ni extracción de cotas.
+- Todavía no existe un modelo general de anotaciones estructuradas con coordenadas, capas o relaciones con resultados; las referencias se guardan como texto.
+- La integración de croquis en informes/expedientes técnicos queda pendiente.
+- Debe realizarse prueba manual en navegador real para carga, miniaturas, descarga, exportación e importación con imágenes y PDF.
+
+
+## 2027-01-01 — Expediente técnico y plantillas de validación (v1.0.0)
+
+- Se incorpora `certificacion/expediente.mjs` con siete plantillas estructuradas: certificado de validación para uso, anexo de cualificación, informe de validación, actas de validación estática, montaje y documental, e informe de inspección por experto.
+- Se incorpora un checklist de documentación de proyecto: especificaciones contractuales, planos, placas de carga, manual, nombramiento/procedimiento PRSES, validaciones parciales e inspección experta.
+- El checklist distingue documentos vinculados al proyecto, archivos de biblioteca compartida y documentos no localizados en la biblioteca local. No interpreta ausencia local como inexistencia ni presencia como conformidad.
+- Los documentos pueden vincularse a un proyecto o permanecer en biblioteca compartida. Los registros de expediente pueden asociar documentos compartidos o del mismo proyecto; se impide vincular documentos de otro proyecto.
+- IndexedDB migra a versión 4 con object store `registrosExpediente`. Las copias locales pasan a formato 6 e incluyen registros; la importación admite formatos 1–5 y comprueba pertenencia y referencias.
+- Se incluyen criterios de inspección: periodicidad máxima de 12 meses; manual 100%; automático al menos 20% anual y ciclo completo en 60 meses; riesgo ámbar con cuatro semanas para actuar antes de recalificación a rojo; riesgo rojo con descarga/aislamiento inmediato.
+- Se separan carga por alvéolo, carga de módulo y capacidad de bastidor para evitar confundir magnitudes.
+- Se documenta el contraste de UNE 58014:2025, UNE 58018:2022, UNE-EN 15629:2009, UNE-EN 15512:2021+A1:2024 y UNE 58013:2016 en `docs/referencias-normativas-expediente.md`. No se copia contenido normativo protegido al repositorio.
+- La PWA actualiza el shell a `pilot-racks-shell-v6`; la versión declarada del paquete es 1.0.0.
+
+### Límites pendientes
+
+- Los registros son fichas estructuradas y estados declarativos; no se generan aún PDF/Word normalizados, no hay firma electrónica ni autenticación de firmante y no se emiten certificados.
+- La revisión de suficiencia documental y la decisión de aplicabilidad siguen siendo del profesional.
+- Debe probarse en navegador la migración IndexedDB v3→v4 y la exportación/importación de una copia formato 6 con binarios y registros enlazados.
+- CI run `53196306504` para el commit `e734aaa276f1fe409d7f56120aad8c37dfb2cccd` terminó con éxito: sintaxis de módulos, `npm test` y `npm run verify`. La prueba manual en navegador sigue pendiente; no se ha fusionado ni desplegado.
+
+
+## 2027-01-01 — Informes imprimibles locales (v1.0.1)
+
+- Se incorpora `certificacion/informe-html.mjs`, renderer determinista de la vista imprimible con escape de HTML para todos los campos de usuario.
+- Se incorpora `app/reportes.mjs`: selector de registros existentes, carga local de los datos del espacio/proyecto, componentes, documentos y croquis; abre una ventana de impresión mediante una acción directa del usuario.
+- El informe incluye todos los croquis del proyecto seleccionado, referencia el componente cuando está asociado y muestra referencias/cotas, observaciones y SHA-256. Incrusta las imágenes compatibles; los PDF y HEIC/HEIF se mantienen referenciados por metadatos/huella sin convertirlos.
+- Se evita incluir componentes de otros proyectos del mismo espacio. Los documentos relacionados se limitan a los IDs asociados al registro.
+- Se añade `test/reportes.mjs` para escape HTML, contenido, adjuntos, componentes, múltiples croquis y límites de certificación. La suite y CI incluyen el nuevo renderer.
+- Se actualiza la PWA a `pilot-racks-shell-v7` y se precargan los módulos de informes.
+- Versión de paquete: 1.0.1.
+
+### Límites pendientes
+
+- La salida actual es HTML imprimible; el usuario puede guardarla como PDF con el navegador. No es todavía un PDF normalizado ni un DOCX editable.
+- No se ha implementado todavía el registro estructurado de hallazgos vinculado a componentes y croquis, ni anotaciones gráficas con coordenadas.
+- El informe incluye los croquis del proyecto, pero no ofrece todavía una selección de subconjunto ni una vista PDF de archivos PDF/HEIC adjuntos.
+- Sigue pendiente prueba manual en navegador real de impresión, migración IndexedDB v3→v4 y exportación/importación formato 6 con binarios y referencias enlazadas.
+
+
+## 2027-01-01 — Hallazgos vinculados a componentes y croquis (v1.1.0)
+
+- Se incorpora `certificacion/hallazgos.mjs` con clasificación declarada (`PENDIENTE_EVALUACION`, `OBSERVACION`, `VERDE`, `AMBAR`, `ROJO`, `DESVIACION`) y estados de seguimiento. El contrato exige proyecto, título y descripción; un registro cerrado requiere descripción de cierre.
+- Se añade el almacén IndexedDB `hallazgos` con índices por espacio, proyecto y componente. Migración de DB v4 a v5 sin eliminar los almacenes existentes.
+- Se añade interfaz local para registrar hallazgos y asociarlos a un componente y a uno o varios croquis del mismo proyecto. Incluye ubicación, medidas inmediatas, acción correctora, responsable, fecha límite, referencia y justificación profesional.
+- Se amplía la copia local al formato 7, incluyendo hallazgos y manteniendo importación de formatos 1–6. La importación valida espacio, proyecto, componente y croquis antes de persistir la copia.
+- Se amplía el informe imprimible para incluir los hallazgos del proyecto, componente asociado, croquis relacionados, medidas y acciones.
+- Se añaden pruebas unitarias del contrato de hallazgos y de su inclusión en el informe. CI comprueba sintaxis de los nuevos módulos.
+- La PWA actualiza la caché a `pilot-racks-shell-v9`.
+
+### Límites pendientes
+
+- No hay edición/revisión de un hallazgo ya guardado ni flujo de aprobación/cierre con identidad autenticada.
+- Las clasificaciones verde/ámbar/rojo son declarativas; no se automatiza la evaluación del daño ni se presume cumplimiento de UNE 58018.
+- La salida PDF sigue dependiendo de la impresión del navegador; no hay PDF normalizado ni DOCX.
+- Pendiente prueba manual en navegador de migración IndexedDB v4→v5, exportación/importación formato 7 con binarios, hallazgos y referencias enlazadas, y revisión de impresión con fotografías reales.

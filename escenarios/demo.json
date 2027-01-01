@@ -1,6 +1,6 @@
 {
   "nombre": "Escenario demostrativo no certificable",
-  "nota": "Parámetros ficticios para probar el bloqueo por ausencia de evidencia; no representan una instalación real ni una capacidad de fabricante.",
+  "nota": "Parámetros ficticios para probar el cálculo y sus advertencias sin evidencia documental; no representan una instalación real ni una capacidad de fabricante.",
   "viga": {
     "luz_mm": 2700,
     "carga_lineal_N_mm": 12,

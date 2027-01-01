@@ -16,7 +16,7 @@ if (escenario.viga) {
   resultado = comprobarVigaBiapoyadaUDL({
     ...escenario.viga,
     evidencia,
-    // La carga documental no está integrada; por tanto, el hash no puede verificarse en CLI.
+    // La carga documental no está integrada; el motor conserva esta limitación como advertencia, no como veto matemático.
     contenido_documento: null
   });
 }
@@ -25,5 +25,5 @@ process.stdout.write(JSON.stringify({
   registro_evidencias_valido: true,
   resultado,
   emision_permitida: false,
-  advertencia: 'Núcleo mecánico experimental. Sin almacenamiento documental integrado no se autoriza el uso de evidencias ni se emiten dictámenes certificables.'
+  advertencia: 'Núcleo mecánico experimental y parcial. La ausencia de documentación estructurada genera advertencias; no convierte el resultado en certificación ni autoriza su uso vinculante.'
 }, null, 2) + '\n');
