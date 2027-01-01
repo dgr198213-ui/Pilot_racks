@@ -294,3 +294,8 @@ Pilot_racks permite trabajar con instalaciones sin fabricante comercial, incluid
 Los datos técnicos pueden proceder de ensayos, cálculos propios, tablas, bibliografía, normas, mediciones, experiencia profesional o documentación comercial. Los metadatos no disponibles se dejan vacíos. Los estados de fuente y las discrepancias generan avisos; no bloquean automáticamente el uso. La decisión profesional se registra como utilizar, utilizar con reservas o no utilizar, con justificación cuando corresponda.
 
 El motor de viga actual sigue siendo un modelo parcial y no vinculante. La capacidad de introducir una resistencia y calcular no significa que el material, la unión, la estabilidad o la estructura completa estén verificados. No se emiten certificados automáticos ni se presume cumplimiento normativo por obtener una utilización inferior a 1.
+
+
+## Croquis y evidencias gráficas (v0.9.0)
+
+La aplicación permite incorporar fotografías, croquis escaneados, imágenes y PDF a un proyecto, con asociación opcional a un componente. Conserva el original, registra procedencia, revisión, referencias y observaciones, y muestra miniaturas locales cuando el formato lo permite. No es un editor CAD ni modifica los archivos. Los croquis se incluyen en las copias locales formato 5; se mantiene la importación de formatos 1–4.
