@@ -105,7 +105,7 @@ Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre f
 
 ### Pruebas y CI
 
-Comandos: `npm test` y `npm run verify`. La suite cubre estados, núcleo mecánico, inventario obligatorio, estructura/IDs de registro, vigencia, coincidencia de fabricante/referencia y hash documental (29 aserciones). El workflow `.github/workflows/tests.yml` ejecuta ambos comandos en GitHub Actions. El resultado debe verificarse para el último commit; no asumir que un run anterior cubre cambios posteriores.
+Comandos: `npm test` y `npm run verify`. La suite cubre estados, núcleo mecánico, inventario obligatorio, estructura/IDs de registro, vigencia, coincidencia de fabricante/referencia y hash documental (30 aserciones). El workflow `.github/workflows/tests.yml` ejecuta ambos comandos en GitHub Actions. El resultado debe verificarse para el último commit; no asumir que un run anterior cubre cambios posteriores.
 
 ## 5. Material heredado pendiente de integrar
 
