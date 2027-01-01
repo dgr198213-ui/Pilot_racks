@@ -166,7 +166,7 @@ function crearInterfaz() {
     } catch (error) { document.querySelector('#estado').textContent = error.message; }
   });
 
-  $('#formAntiguedad').addEventListener('submit', event => {
+  $('#formAntiguedad').addEventListener('submit', async event => {
     event.preventDefault();
     try {
       const contexto = { fechaInstalacion: $('#fechaInstalacion').value, fechaEvaluacion: $('#fechaEvaluacion').value, condicion: $('#condicionInstalacion').value, informeIT: { documentoId: $('#informeITDocumento').value, identificacion: $('#informeITIdentificacion').value, fecha: $('#informeITFecha').value, alcance: $('#informeITAlcance').value } };
