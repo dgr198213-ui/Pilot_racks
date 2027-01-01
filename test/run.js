@@ -86,6 +86,8 @@ assert.ok(TIPOS_COMPONENTES.length >= 20);
 assert.equal(listarTiposComponentes().some(tipo => tipo.id === 'larguero'), true);
 assert.equal(validarComponenteInstalacion({ id: 'CMP-001', tipo: 'larguero', fabricante: 'Fabricante aportado por usuario', referencia: 'REF-001' }), true);
 assert.throws(() => validarComponenteInstalacion({ id: 'CMP-002', tipo: 'larguero_inventado' }), /no reconocido/);
+assert.equal(TIPOS_COMPONENTES.some(tipo => tipo.id === 'mensula'), true);
+assert.equal(TIPOS_COMPONENTES.some(tipo => tipo.id === 'fijacion'), true);
 
 const metodoLocal = { id: 'MET-001', espacioId: 'ESP-001', proyectoId: 'PRO-001', nombre: 'Método de prueba', version: '1.0', estado: ESTADOS_METODO.PENDIENTE_VALIDACION, ejecutable: false, documentoId: null };
 assert.equal(validarMetodo(metodoLocal), true);
