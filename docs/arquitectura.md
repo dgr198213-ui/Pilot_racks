@@ -60,3 +60,18 @@ La agregación de estados en `certificacion/estados.js` devuelve `SIN_EVIDENCIA`
 ## Integración CLI y registro
 
 La CLI carga y valida `evidencias/registro.json`. Cuando un escenario aporta `evidencia_id`, la evidencia se resuelve exclusivamente contra ese registro; no se acepta un objeto de evidencia embebido en el escenario. La CLI todavía no carga el documento binario asociado, por lo que pasa contenido nulo y la política bloquea el uso de cualquier evidencia hasta que se integre almacenamiento documental seguro.
+
+## Arquitectura de persistencia local-first
+
+La aplicación no dispone de backend de datos. `app/local/almacen-local.js` abre IndexedDB (`pilot-racks-local`) en el dispositivo del usuario y guarda espacios, proyectos, documentos binarios y eventos. `app/app.js` ofrece creación/listado, descarga de originales y copia JSON exportable/importable.
+
+GitHub Pages sirve archivos estáticos. El service worker (`sw.js`) cachea el shell de la aplicación; no existe endpoint de subida. La CSP limita `connect-src` al mismo origen. No se incluyen SDKs de analítica ni API externas.
+
+### Persistencia y límites
+
+- IndexedDB reside en el perfil local del navegador y no en un servidor de Pilot_racks.
+- La concesión de `navigator.storage.persist()` depende del navegador; no se garantiza.
+- El usuario debe exportar copias periódicas y conservarlas fuera del dispositivo.
+- La copia importada valida que los registros pertenezcan al mismo espacio y verifica SHA-256 de cada archivo antes de escribir.
+- El hash no autentica el origen ni aprueba técnicamente el documento.
+- La primera interfaz no constituye todavía un gestor documental completo, ni un motor de cálculo certificador.
