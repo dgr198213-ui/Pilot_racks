@@ -31,6 +31,9 @@ export function validarDatoTecnico(dato, contexto = {}) {
     if (!dato.validacion || dato.validacion.estado !== 'APROBADA') throw new TypeError('Un dato aprobado requiere validación registrada');
     texto(dato.validacion.responsable, 'validacion.responsable');
     texto(dato.validacion.fecha, 'validacion.fecha');
+    const fecha = new Date(dato.validacion.fecha + 'T00:00:00.000Z');
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dato.validacion.fecha) || !Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== dato.validacion.fecha) throw new TypeError('validacion.fecha debe ser una fecha válida YYYY-MM-DD');
+    if (dato.validacion.hashComprobado !== dato.hashDocumento) throw new TypeError('La aprobación debe registrar la huella SHA-256 comprobada');
   }
   return true;
 }
