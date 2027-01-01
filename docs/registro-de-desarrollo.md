@@ -79,3 +79,11 @@
 - Se añade `certificacion/contratos-locales.js` para validar contratos de espacio, proyecto, documento y copia, con pruebas automatizadas.
 - Limitación: IndexedDB pertenece al perfil/origen del navegador; no es una carpeta visible del sistema de archivos. La persistencia ampliada depende del navegador y puede no concederse. El usuario debe exportar copias periódicas fuera del dispositivo.
 - Pendiente: verificar importación en navegador real, añadir manejo de cuotas/errores, validar los metadatos de copia antes de importar, conectar archivos locales con el registro de evidencias y añadir gestión de métodos de cálculo y resultados. No habilitar emisión certificable.
+
+## 2027-01-01 — Catálogo neutral de componentes
+
+- Se añade `certificacion/tipos-componentes.js` con taxonomía neutral de estructura, conexiones, apoyos, protecciones, accesorios, dinámica, entreplanta y seguridad.
+- El catálogo no contiene capacidades, dimensiones, materiales, referencias comerciales ni compatibilidades de fabricante.
+- Se añade validación del tipo de componente y de los campos opcionales de fabricante, referencia y ubicación.
+- Se amplían las pruebas automatizadas para comprobar el catálogo y rechazar tipos no reconocidos.
+- Se amplía GitHub Actions para comprobar sintaxis de módulos de navegador y service worker antes de las pruebas.
