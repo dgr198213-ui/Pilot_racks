@@ -27,4 +27,4 @@ assert.throws(() => validarCroquis(croquis, { componenteIds: new Set() }), /comp
 assert.throws(() => validarCroquis({ ...croquis, sha256: 'incorrecto' }), /SHA-256/);
 assert.throws(() => validarCroquis({ ...croquis, categoria: 'PLANO' }), /clasificado/);
 
-console.log('OK: formatos, metadatos y asociaciones de croquis (12 comprobaciones).');
+console.log('OK: formatos, metadatos y asociaciones de croquis (13 comprobaciones).');
