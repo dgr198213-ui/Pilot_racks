@@ -4,7 +4,7 @@ import {
   validarRegistroExpediente, evaluarDocumentacionExpediente
 } from '../certificacion/expediente.mjs';
 
-assert.equal(VERSION_ESQUEMA_EXPEDIENTE, 1);
+assert.equal(VERSION_ESQUEMA_EXPEDIENTE, 2);
 assert.ok(PLANTILLAS_EXPEDIENTE.some(item => item.id === 'CERTIFICADO_VALIDACION_USO'));
 assert.ok(PLANTILLAS_EXPEDIENTE.some(item => item.id === 'ANEXO_CUALIFICACION_EXPERTO'));
 assert.equal(PLANTILLAS_EXPEDIENTE.some(item => item.id.includes('INSPECCION')), false);
