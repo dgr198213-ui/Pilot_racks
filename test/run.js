@@ -1,25 +1,49 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { ESTADOS } = require('../certificacion/estados');
+const { ESTADOS, agregarEstado } = require('../certificacion/estados');
 const { comprobarVigaBiapoyadaUDL } = require('../certificacion/estructuras');
+const { comprobarComponentesObligatorios } = require('../certificacion/componentes');
+const { ESTADOS_EVIDENCIA, ESTADOS_VALIDACION, validarEstructuraEvidencia, calcularSha256, verificarIntegridad, evaluarUsoEvidencia } = require('../certificacion/evidencias');
 
 assert.equal(ESTADOS.CONFORME, 'CONFORME');
-const missing = comprobarVigaBiapoyadaUDL({
-  luz_mm: 2700, carga_lineal_N_mm: 12, resistencia_momento_Nmm: 12000000,
-  evidencia_id: 'EV-1', evidencia_validada: false
-});
+assert.equal(agregarEstado([]), ESTADOS.SIN_EVIDENCIA);
+assert.equal(agregarEstado([ESTADOS.CONFORME, ESTADOS.REQUIERE_JUSTIFICACION_INGENIERO]), ESTADOS.REQUIERE_JUSTIFICACION_INGENIERO);
+assert.equal(agregarEstado([ESTADOS.CONFORME, ESTADOS.NO_CONFORME]), ESTADOS.NO_CONFORME);
+assert.throws(() => agregarEstado(['OK']), /no reconocido/);
+
+const missing = comprobarVigaBiapoyadaUDL({ luz_mm: 2700, carga_lineal_N_mm: 12, resistencia_momento_Nmm: 12000000, evidencia_id: 'EV-1', evidencia_validada: false });
 assert.equal(missing.estado, ESTADOS.SIN_EVIDENCIA);
 assert.equal(missing.vinculante, false);
-const ok = comprobarVigaBiapoyadaUDL({
-  luz_mm: 2700, carga_lineal_N_mm: 12, resistencia_momento_Nmm: 12000000,
-  evidencia_id: 'EV-1', evidencia_validada: true
-});
+const ok = comprobarVigaBiapoyadaUDL({ luz_mm: 2700, carga_lineal_N_mm: 12, resistencia_momento_Nmm: 12000000, evidencia_id: 'EV-1', evidencia_validada: true });
 assert.equal(ok.estado, ESTADOS.REQUIERE_JUSTIFICACION_INGENIERO);
 assert.equal(ok.resultados.momento_maximo_Nmm, 10935000);
-const fail = comprobarVigaBiapoyadaUDL({
-  luz_mm: 3000, carga_lineal_N_mm: 20, resistencia_momento_Nmm: 10000000,
-  evidencia_id: 'EV-2', evidencia_validada: true
-});
+const fail = comprobarVigaBiapoyadaUDL({ luz_mm: 3000, carga_lineal_N_mm: 20, resistencia_momento_Nmm: 10000000, evidencia_id: 'EV-2', evidencia_validada: true });
 assert.equal(fail.estado, ESTADOS.NO_CONFORME);
 assert.throws(() => comprobarVigaBiapoyadaUDL({ luz_mm: -1 }), /luz_mm/);
-console.log('OK: estados y núcleo mecánico UDL (5 comprobaciones).');
+
+const empty = comprobarComponentesObligatorios({ requeridos: ['montante', 'larguero'], componentes: [] });
+assert.equal(empty.estado, ESTADOS.SIN_EVIDENCIA);
+assert.deepEqual(empty.faltantes, ['montante', 'larguero']);
+const complete = comprobarComponentesObligatorios({ requeridos: ['montante', 'larguero'], componentes: [{ id: 'montante' }, { id: 'larguero' }] });
+assert.equal(complete.estado, ESTADOS.REQUIERE_JUSTIFICACION_INGENIERO);
+assert.equal(comprobarComponentesObligatorios({ requeridos: [], componentes: [] }).estado, ESTADOS.SIN_EVIDENCIA);
+
+const evidencia = {
+  id: 'EV-TEST-001', fabricante: 'Fabricante ejemplo', referencia: 'REF-001',
+  documento: { nombre: 'Ficha de ensayo de prueba', revision: 'A', sha256: 'a'.repeat(64) },
+  estado: ESTADOS_EVIDENCIA.VIGENTE_VALIDADA,
+  validacion: { estado: ESTADOS_VALIDACION.APROBADA, responsable: 'Revisor de prueba', fecha: '2026-12-15' },
+  vigencia: { desde: '2026-01-01', hasta: null }
+};
+assert.equal(validarEstructuraEvidencia(evidencia), true);
+assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, true);
+assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Otro fabricante', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
+assert.equal(evaluarUsoEvidencia({ ...evidencia, estado: ESTADOS_EVIDENCIA.OBSOLETA }, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
+assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2025-12-31').utilizable, false);
+assert.throws(() => validarEstructuraEvidencia({ ...evidencia, documento: { ...evidencia.documento, sha256: 'no-hash' } }), /SHA-256/);
+const hash = calcularSha256('contenido de prueba');
+assert.equal(verificarIntegridad('contenido de prueba', hash).integro, true);
+assert.equal(verificarIntegridad('contenido alterado', hash).integro, false);
+assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x'], componentes: [{ id: 'x' }, { id: 'x' }] }), /duplicado/);
+
+console.log('OK: estados, núcleo mecánico, inventario y evidencias (20 comprobaciones).');
