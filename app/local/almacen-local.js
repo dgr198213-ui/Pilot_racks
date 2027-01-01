@@ -324,7 +324,9 @@ export async function iniciarAlmacenLocal() {
       const modelo = {
         id: id(), espacioId, proyectoId, identificador: String(datos.identificador || '').trim(),
         nombre: String(datos.nombre || '').trim(), profundidadMm: Number(datos.profundidadMm),
-        alturaMm: Number(datos.alturaMm),
+        alturaMm: Number(datos.alturaMm), posicionXMm: Number(datos.posicionXMm || 0),
+        posicionYMm: Number(datos.posicionYMm || 0), orientacionGrados: Number(datos.orientacionGrados || 0),
+        naveAnchoMm: Number(datos.naveAnchoMm), naveLongitudMm: Number(datos.naveLongitudMm),
         vanos: vanos.map((vano, index) => ({
           id: String(vano.id || 'V' + (index + 1)).trim(),
           anchuraMm: Number(vano.anchuraMm),
@@ -336,6 +338,11 @@ export async function iniciarAlmacenLocal() {
       };
       if (!modelo.identificador || !modelo.nombre || !Number.isFinite(modelo.profundidadMm) || modelo.profundidadMm <= 0 ||
           !Number.isFinite(modelo.alturaMm) || modelo.alturaMm <= 0 ||
+          !Number.isFinite(modelo.posicionXMm) || modelo.posicionXMm < 0 ||
+          !Number.isFinite(modelo.posicionYMm) || modelo.posicionYMm < 0 ||
+          ![0,90,180,270].includes(modelo.orientacionGrados) ||
+          !Number.isFinite(modelo.naveAnchoMm) || modelo.naveAnchoMm <= 0 ||
+          !Number.isFinite(modelo.naveLongitudMm) || modelo.naveLongitudMm <= 0 ||
           modelo.vanos.some(v => !v.id || !Number.isFinite(v.anchuraMm) || v.anchuraMm <= 0 ||
             v.niveles.some(n => !n.id || !Number.isFinite(n.cotaMm) || n.cotaMm <= 0 || n.cotaMm >= modelo.alturaMm))) {
         throw new Error('La geometría contiene identificadores o dimensiones no válidos. Comprueba unidades en mm y cotas de niveles.');
