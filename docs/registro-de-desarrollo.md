@@ -107,3 +107,10 @@
 - Se amplía la taxonomía neutral con clases genéricas derivadas de la revisión del inventario aportado. No se trasladan al repositorio público nombres comerciales, modelos, cotas ni capacidades del CSV.
 - Estados por defecto: métodos `PENDIENTE_VALIDACION`; componentes `PENDIENTE_REVISION`. No se permite aprobarlos automáticamente ni emitir certificados.
 - Pendiente: probar migración real v1→v2 e importación/exportación en navegador, enlazar documentos con evidencias del motor, implementar revisión humana local y gestión de revisiones de métodos/componentes.
+
+
+### Refuerzo de validación de referencias
+
+- La capa de almacenamiento local comprueba que el documento opcional asociado a un método o componente existe y pertenece al espacio activo.
+- La importación de copias comprueba que métodos y componentes apuntan a proyectos existentes de esa misma copia y que los documentos asociados están incluidos.
+- Se corrige el identificador de categoría de ménsula para usar el ID neutral `mensula` sin tilde.
