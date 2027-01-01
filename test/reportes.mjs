@@ -33,7 +33,7 @@ assert.match(html,/VISTA PERFIL/);
 assert.match(html,/PLANTA GENERAL DE INSTALACIÓN/);
 assert.match(html,/Bastidor A/);
 assert.match(html,/PREPARADO PARA REVISIÓN, APROBACIÓN Y FIRMA/);
-assert.match(html,/no constituye certificación/);
+assert.match(html,/no es un certificado emitido/);
 
 const bloqueado = renderizarInformeConsolidadoHtml({espacio,proyecto,validaciones:[],modelos:[],contextoIT:{exigible:false}});
 assert.match(bloqueado,/CERTIFICADO FAVORABLE NO PROCEDENTE/);
