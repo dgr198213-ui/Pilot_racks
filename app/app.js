@@ -2,7 +2,6 @@ import { iniciarAlmacenLocal } from './local/almacen-local.js';
 import { validarDatoTecnico } from '../certificacion/datos-tecnicos.mjs';
 import { validarCroquis } from '../certificacion/croquis.mjs';
 import { PLANTILLAS_EXPEDIENTE, evaluarDocumentacionExpediente, validarRegistroExpediente } from '../certificacion/expediente.mjs';
-import { validarHallazgo } from '../certificacion/hallazgos.mjs';
 
 const $ = selector => document.querySelector(selector);
 const estado = $('#estado');
