@@ -30,3 +30,17 @@
 - El hash no acredita autenticidad ni validez técnica.
 - El registro no contiene evidencias reales de fabricante y no habilita ningún cálculo estructural.
 - Debe confirmarse el resultado de GitHub Actions; la creación del workflow no equivale a una ejecución superada.
+
+## 2027-01-01 — Evidencia conectada al cálculo
+
+- Se elimina del núcleo mecánico la confianza en el booleano `evidencia_validada` como autorización suficiente.
+- `comprobarVigaBiapoyadaUDL` exige ahora un registro de evidencia, fabricante, referencia, fecha de evaluación y contenido documental; la política valida metadatos, vigencia, aprobación y SHA-256 antes de calcular.
+- El escenario demo queda sin evidencia y debe devolver `SIN_EVIDENCIA`; sus parámetros están identificados expresamente como ficticios y no representan capacidades de fabricante.
+- CI remoto: run `53180946395` para el commit `7a42d7c` completó con éxito `npm test` y `npm run verify`. Ese run validó la capa de hash/evidencias previa a la integración del núcleo mecánico; los commits posteriores deben verificarse en sus propios runs.
+- Un run anterior (`45619f5`) falló porque el test todavía usaba la interfaz anterior; el test se actualizó después y el run `7a42d7c` pasó. Se conserva este dato para trazabilidad, no se oculta el fallo intermedio.
+
+### Pendiente
+
+- Añadir pruebas explícitas de hash alterado en la ruta integrada del núcleo mecánico.
+- Persistencia/almacenamiento seguro de documentos y flujo auditado de aprobación humana.
+- Validar y endurecer el esquema del inventario de componentes obligatorios.
