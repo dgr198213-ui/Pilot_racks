@@ -56,3 +56,7 @@ La agregación de estados en `certificacion/estados.js` devuelve `SIN_EVIDENCIA`
 ## Automatización de pruebas
 
 `.github/workflows/tests.yml` ejecuta `npm test` y `npm run verify` en push a `main` y pull requests dirigidas a `main`. El estado remoto debe consultarse en GitHub Actions antes de declarar CI superado.
+
+## Integración CLI y registro
+
+La CLI carga y valida `evidencias/registro.json`. Cuando un escenario aporta `evidencia_id`, la evidencia se resuelve exclusivamente contra ese registro; no se acepta un objeto de evidencia embebido en el escenario. La CLI todavía no carga el documento binario asociado, por lo que pasa contenido nulo y la política bloquea el uso de cualquier evidencia hasta que se integre almacenamiento documental seguro.
