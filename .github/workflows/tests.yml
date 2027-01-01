@@ -20,6 +20,7 @@ jobs:
         run: |
           node --input-type=module --check < app/app.js
           node --input-type=module --check < app/local/almacen-local.js
+          node --input-type=module --check < certificacion/datos-tecnicos.mjs
           node --check sw.js
       - name: Run unit tests
         run: npm test
