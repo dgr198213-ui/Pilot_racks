@@ -1,6 +1,6 @@
 {
   "name": "pilot-racks",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "Aplicación local-first para ingeniería y verificación técnica de estanterías industriales",
   "scripts": {
