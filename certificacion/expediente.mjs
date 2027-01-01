@@ -1,6 +1,6 @@
 const campo = (id, etiqueta, tipo = 'textarea') => ({ id, etiqueta, tipo });
 
-export const VERSION_ESQUEMA_EXPEDIENTE = 1;
+export const VERSION_ESQUEMA_EXPEDIENTE = 2;
 
 export const ESTADOS_REGISTRO_EXPEDIENTE = Object.freeze([
   'BORRADOR', 'EN_REVISION', 'EMITIDO', 'SUSTITUIDO', 'ANULADO'
@@ -139,7 +139,7 @@ export const PLANTILLAS_EXPEDIENTE = Object.freeze([
       campo('responsable_fecha', 'Persona competente, fecha y firma')
     ]
   },
-]);;
+ ]);
 
 export function validarRegistroExpediente(registro, { espacioId, proyectoIds, documentoIds } = {}) {
   if (!registro || typeof registro !== 'object' || Array.isArray(registro)) throw new Error('El registro de expediente debe ser un objeto.');
