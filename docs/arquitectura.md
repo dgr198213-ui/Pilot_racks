@@ -43,7 +43,7 @@ La función mecánica ya no acepta el booleano `evidencia_validada` como autoriz
 
 La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIGENTE_VALIDADA`, la validación humana está `APROBADA`, existe responsable y fecha de aprobación, el fabricante y la referencia coinciden exactamente, la evidencia está vigente en la fecha de evaluación y se aporta el contenido documental para verificar que su SHA-256 coincide con el registro. Si no se aporta contenido o el hash no coincide, el uso queda bloqueado. Una aprobación posterior a la fecha evaluada también bloquea el uso. Los errores estructurales bloquean por defecto.
 
-`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. `validarRegistroEvidencias` valida el contenedor y rechaza identificadores duplicados. El módulo de evidencias no descarga ni almacena documentos por sí mismo; la interfaz local conserva los archivos en IndexedDB. La integración que permita resolver el documento binario desde su ID local y comprobar su hash dentro del motor todavía está pendiente. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
+`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. `validarRegistroEvidencias` valida el contenedor y rechaza identificadores duplicados. El módulo de evidencias no descarga ni almacena documentos por sí mismo; la interfaz local conserva los archivos en IndexedDB. La resolución del documento binario por ID local está implementada en la capa de almacenamiento del navegador para la revisión de datos técnicos. La conexión de esos registros locales con la CLI y con el motor mecánico todavía está pendiente. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
 
 **Límite de confianza actual:** el código comprueba los campos de aprobación declarados en el registro, pero todavía no autentica al responsable ni protege el registro frente a modificaciones no autorizadas. Por tanto, la aprobación humana es un metadato comprobado sintácticamente, no un control de identidad/autoridad implantado. No usar este prototipo como flujo real de aprobación hasta incorporar validación humana explícita y auditoría verificable local. No se añadirá autenticación central ni backend.
 
@@ -63,7 +63,7 @@ La CLI carga y valida `evidencias/registro.json`. Cuando un escenario aporta `ev
 
 ## Arquitectura de persistencia local-first
 
-La aplicación no dispone de backend de datos. `app/local/almacen-local.js` abre IndexedDB (`pilot-racks-local`) en el dispositivo del usuario y guarda espacios, proyectos, documentos binarios y eventos. `app/app.js` ofrece creación/listado, descarga de originales y copia JSON exportable/importable.
+La aplicación no dispone de backend de datos. `app/local/almacen-local.js` abre IndexedDB (`pilot-racks-local`) en el dispositivo del usuario y guarda espacios, proyectos, documentos binarios, eventos, métodos, componentes y datos técnicos versionados. `app/app.js` ofrece creación/listado, descarga de originales y copia JSON exportable/importable.
 
 GitHub Pages sirve archivos estáticos. El service worker (`sw.js`) cachea el shell de la aplicación; no existe endpoint de subida. La CSP limita `connect-src` al mismo origen. No se incluyen SDKs de analítica ni API externas.
 
@@ -96,3 +96,14 @@ Estados actuales: `PENDIENTE_VALIDACION`, `VALIDADO`, `OBSOLETO` y `RECHAZADO`. 
 ### Persistencia local v2
 
 La base IndexedDB migra de versión 1 a versión 2 añadiendo almacenes `metodos` y `componentes`, con índices por espacio y proyecto. Las copias locales pasan a formato 2 e incluyen ambos conjuntos. La importación sigue aceptando formato 1 (sin esos registros) y los convierte en listas vacías; verifica pertenencia al espacio y comprueba SHA-256 de los documentos antes de escribir.
+
+
+## Datos técnicos trazables — primera implementación (v0.7.0)
+
+`certificacion/datos-tecnicos.mjs` define el contrato de un dato técnico extraído o transcrito desde una fuente. Exige ámbito (espacio/proyecto), documento local de origen, fabricante, referencia, revisión documental, localizador (página, sección, tabla o celda), nombre del dato, valor, unidad, condiciones de aplicación, origen, revisión del registro y estado. No admite datos ejecutables.
+
+La interfaz permite registrar una transcripción manual o una propuesta asistida externa, siempre como `PENDIENTE_VALIDACION`. No incorpora todavía extracción IA integrada; una propuesta externa no equivale a una extracción verificada. La aprobación exige una acción humana explícita, reabre el archivo binario local y calcula de nuevo SHA-256 antes de guardar el estado `APROBADO` y un evento de auditoría local. Si el documento tiene fabricante/referencia en sus metadatos, deben coincidir exactamente con los del dato.
+
+Las correcciones se conservan como una revisión nueva con `datoRaizId` y contador de revisión; el registro anterior no se sobrescribe. La importación de copias valida la estructura del dato, su pertenencia al espacio/proyecto, la referencia al documento incluido y la coincidencia de huellas. Las copias pasan a formato 3; se mantiene la importación de formatos 1 y 2.
+
+**Límites:** la aprobación almacena el nombre declarado del revisor, pero no autentica su identidad. IndexedDB y su auditoría pueden modificarse desde el propio dispositivo; no son un registro inviolable. El dato aprobado todavía no se consume desde el motor mecánico ni habilita un cálculo vinculante. La extracción asistida integrada y el flujo de revisión de la documentación completa siguen pendientes.
