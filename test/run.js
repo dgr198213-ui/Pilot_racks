@@ -48,4 +48,4 @@ assert.equal(verificarIntegridad('contenido alterado', hash).integro, false);
 assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
 assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x'], componentes: [{ id: 'x' }, { id: 'x' }] }), /duplicado/);
 
-console.log('OK: estados, núcleo mecánico, inventario y evidencias (24 comprobaciones).');
+console.log('OK: estados, núcleo mecánico, inventario y evidencias (25 comprobaciones).');
