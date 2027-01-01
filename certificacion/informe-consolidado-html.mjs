@@ -43,7 +43,8 @@ export function renderizarInformeConsolidadoHtml({
   contextoIT = null, fechaGeneracion = new Date().toISOString()
 }) {
   if (!espacio || !proyecto) throw new Error('El informe consolidado necesita espacio y proyecto.');
-  const { filas, resumen, latest } = filasValidaciones(validaciones);
+  const { filas, resumen: resumenBase, latest } = filasValidaciones(validaciones);
+  let resumen = resumenBase;
   const docs = documentos.filter(item => !item.proyectoId || item.proyectoId === proyecto.id);
   const docsHtml = docs.map(item => `<tr><td>${esc(item.nombre)}</td><td>${esc(item.categoria)}</td><td>${esc(item.estadoValidacion || 'PENDIENTE_VALIDACION')}</td><td><code>${esc(item.sha256 || '')}</code></td></tr>`).join('');
   const componentesHtml = componentes.filter(item => item.proyectoId === proyecto.id).map(item =>
@@ -56,17 +57,29 @@ export function renderizarInformeConsolidadoHtml({
       alturaMm:rack.alturaMm, vanos:rack.vanos
     }).map(plano => planoSvg(rack,plano)).join('');
   }).join('');
+  const datosIT = contextoIT?.informeIT || {};
+  const documentoIT = docs.find(doc => doc.id === datosIT.documentoId && doc.categoria === 'INFORME_IT_EXTERNO');
+  const metadatosITCompletos = Boolean(documentoIT && datosIT.identificacion && datosIT.fecha &&
+    !Number.isNaN(Date.parse(datosIT.fecha)) && datosIT.alcance);
+  const validacionDocumental = latest.find(item => item.tipo === 'DOCUMENTAL');
+  const ITRevisadaPorProfesional = Boolean(validacionDocumental?.estado === 'CONFORME' &&
+    String(validacionDocumental.resultado || '').trim());
+  const itBloquea = !contextoIT || (contextoIT.exigible && (!metadatosITCompletos || !ITRevisadaPorProfesional));
+  if (itBloquea) {
+    resumen = {
+      ...resumen, estado: 'BLOQUEADO',
+      motivo: !contextoIT
+        ? 'No se ha registrado la antigüedad y condición de la instalación; no puede determinarse la exigencia documental de IT.'
+        : 'El informe IT externo es exigible y falta evidencia identificada y completa o la validación documental profesional de su correspondencia y suficiencia.'
+    };
+  }
   const it = contextoIT
     ? (contextoIT.exigible
-      ? (() => {
-          const datosIT = contextoIT.informeIT || {};
-          const documento = docs.find(doc => doc.id === datosIT.documentoId && doc.categoria === 'INFORME_IT_EXTERNO');
-          const completo = documento && datosIT.identificacion && datosIT.fecha && datosIT.alcance;
-          return 'Informe de IT externo exigible. La aplicación no realiza la inspección. ' +
-            (completo
-              ? 'Documento aportado: ' + documento.nombre + '. Identificación: ' + datosIT.identificacion + '. Fecha: ' + datosIT.fecha + '. Alcance declarado: ' + datosIT.alcance + '. Correspondencia y suficiencia pendientes de revisión profesional.'
-              : 'No hay evidencia documental completa: aporta el informe y registra su identificación, fecha y alcance.');
-        })()
+      ? 'Informe de IT externo exigible. La aplicación no realiza la inspección. ' +
+        (metadatosITCompletos
+          ? 'Documento aportado: ' + documentoIT.nombre + '. Identificación: ' + datosIT.identificacion + '. Fecha: ' + datosIT.fecha + '. Alcance declarado: ' + datosIT.alcance + '. ' +
+            (ITRevisadaPorProfesional ? 'La validación documental registra revisión conforme declarada por el profesional.' : 'La correspondencia y suficiencia del informe aún no constan revisadas favorablemente por el profesional.')
+          : 'No hay evidencia documental completa: aporta el informe y registra su identificación, fecha y alcance.')
       : 'Informe de IT no exigible por antigüedad para instalación nueva de hasta un año.')
     : 'Condición/antigüedad no registrada en el expediente; requisito documental de IT pendiente de determinar.';
   const certificado = resumen.estado === 'PREPARADO_PARA_APROBACION'
