@@ -7,6 +7,7 @@ const { comprobarVigaBiapoyadaUDL } = require('../certificacion/estructuras');
 const { comprobarComponentesObligatorios } = require('../certificacion/componentes');
 const { ESTADOS_EVIDENCIA, ESTADOS_VALIDACION, validarEstructuraEvidencia, validarRegistroEvidencias, calcularSha256, verificarIntegridad, evaluarUsoEvidencia } = require('../certificacion/evidencias');
 const { validarEspacioLocal, validarProyectoLocal, validarDocumentoLocal, validarCopiaLocal } = require('../certificacion/contratos-locales');
+const { TIPOS_COMPONENTES, listarTiposComponentes, validarComponenteInstalacion } = require('../certificacion/tipos-componentes');
 
 assert.equal(ESTADOS.CONFORME, 'CONFORME');
 assert.equal(agregarEstado([]), ESTADOS.SIN_EVIDENCIA);
@@ -79,4 +80,9 @@ const copiaLocal = { producto: 'Pilot_racks', formato: 'copia-local', versionFor
 assert.equal(validarCopiaLocal(copiaLocal), true);
 assert.throws(() => validarCopiaLocal({ ...copiaLocal, documentos: [{ ...documentoLocal, espacioId: 'OTRO' }] }), /no pertenece/);
 
-console.log('OK: estados, núcleo mecánico, inventario, evidencias y contratos locales (37 comprobaciones).');
+assert.ok(TIPOS_COMPONENTES.length >= 20);
+assert.equal(listarTiposComponentes().some(tipo => tipo.id === 'larguero'), true);
+assert.equal(validarComponenteInstalacion({ id: 'CMP-001', tipo: 'larguero', fabricante: 'Fabricante aportado por usuario', referencia: 'REF-001' }), true);
+assert.throws(() => validarComponenteInstalacion({ id: 'CMP-002', tipo: 'larguero_inventado' }), /no reconocido/);
+
+console.log('OK: estados, núcleo mecánico, inventario, evidencias, contratos locales y taxonomía (41 comprobaciones).');
