@@ -1,3 +1,5 @@
+import { validarDatoTecnico } from '../../certificacion/datos-tecnicos.mjs';
+
 const DB_NAME = 'pilot-racks-local';
 const DB_VERSION = 3;
 const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos'];
@@ -172,6 +174,9 @@ export async function iniciarAlmacenLocal() {
       };
       if (!dato.fabricante || !dato.referencia || !dato.revisionDocumento || !dato.nombreDato || dato.valor === '' || !dato.unidad || !dato.condiciones) throw new Error('Completa fabricante, referencia, revisión documental, dato, valor, unidad y condiciones.');
       if (!Object.values(dato.localizador).some(Boolean)) throw new Error('Indica página, sección, tabla o celda de origen.');
+      validarDatoTecnico(dato, { espacioId, proyectoIds: new Set([proyectoId]), documento });
+      if (documento.fabricante && dato.fabricante !== documento.fabricante) throw new Error('El fabricante del dato no coincide con los metadatos del documento.');
+      if (documento.referencia && dato.referencia !== documento.referencia) throw new Error('La referencia del dato no coincide con los metadatos del documento.');
       await transaccion(db, ['datosTecnicos'], 'readwrite', tx => tx.objectStore('datosTecnicos').add(dato));
       await registrarEvento(db, espacioId, 'DATO_TECNICO_REGISTRADO_PENDIENTE', { datoId: dato.id, proyectoId, documentoId, hashDocumento: dato.hashDocumento });
       return dato;
@@ -188,10 +193,15 @@ export async function iniciarAlmacenLocal() {
       if (!nombreResponsable) throw new Error('Identifica al responsable de la revisión humana.');
       const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(dato.documentoId));
       if (!documento || documento.espacioId !== espacioId) throw new Error('No se encuentra el documento original local.');
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(dato.proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto asociado ya no pertenece al espacio activo.');
+      if (documento.fabricante && dato.fabricante !== documento.fabricante) throw new Error('El fabricante no coincide con el documento original.');
+      if (documento.referencia && dato.referencia !== documento.referencia) throw new Error('La referencia no coincide con el documento original.');
       const hashActual = await hashArchivo(documento.blob);
       if (hashActual !== dato.hashDocumento || documento.sha256 !== dato.hashDocumento) throw new Error('El documento original no supera la comprobación SHA-256.');
       const validacion = { estado: 'APROBADA', responsable: nombreResponsable, fecha: new Date().toISOString().slice(0, 10), hashComprobado: hashActual };
       const actualizado = { ...dato, estado: 'APROBADO', validacion, actualizado: new Date().toISOString() };
+      validarDatoTecnico(actualizado, { espacioId, proyectoIds: new Set([dato.proyectoId]), documento });
       await new Promise((resolve, reject) => {
         const tx = db.transaction(['datosTecnicos', 'auditoria'], 'readwrite');
         tx.objectStore('datosTecnicos').put(actualizado);
@@ -206,8 +216,13 @@ export async function iniciarAlmacenLocal() {
       const documentoId = String(cambios.documentoId || anterior.documentoId);
       const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(documentoId));
       if (!documento || documento.espacioId !== espacioId) throw new Error('El nuevo documento de origen no pertenece al espacio activo.');
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(anterior.proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto asociado ya no pertenece al espacio activo.');
       const nuevoId = id();
       const nuevo = { ...anterior, ...cambios, id: nuevoId, datoRaizId: anterior.datoRaizId || anterior.id, revision: anterior.revision + 1, documentoId, hashDocumento: documento.sha256, estado: 'PENDIENTE_VALIDACION', validacion: null, ejecutable: false, creado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      validarDatoTecnico(nuevo, { espacioId, proyectoIds: new Set([nuevo.proyectoId]), documento });
+      if (documento.fabricante && nuevo.fabricante !== documento.fabricante) throw new Error('El fabricante de la nueva revisión no coincide con el documento.');
+      if (documento.referencia && nuevo.referencia !== documento.referencia) throw new Error('La referencia de la nueva revisión no coincide con el documento.');
       await transaccion(db, ['datosTecnicos'], 'readwrite', tx => tx.objectStore('datosTecnicos').add(nuevo));
       await registrarEvento(db, espacioId, 'NUEVA_REVISION_DATO_TECNICO', { datoAnteriorId: anterior.id, datoNuevoId: nuevoId, revision: nuevo.revision });
       return nuevo;
