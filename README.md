@@ -11,11 +11,11 @@ Este README es la memoria operativa persistente del repositorio. Antes de modifi
 ## 1. Principios no negociables
 
 1. **Determinismo:** mismas entradas, versiones de reglas y evidencias deben producir los mismos resultados.
-2. **Trazabilidad:** cada dato técnico debe enlazar con fabricante, referencia, documento, revisión, página/ubicación cuando proceda, vigencia, huella SHA-256 y responsable de validación.
-3. **Validación humana:** la IA puede ayudar a localizar o extraer datos, pero sus propuestas son borradores. Nunca valida evidencias, compatibilidades ni resultados.
+2. **Trazabilidad proporcional:** cada dato conserva el origen y los metadatos disponibles. Fabricante, referencia, documento, revisión, localizador y huella son opcionales cuando no existen o no resultan aplicables; su ausencia se advierte, no impide trabajar.
+3. **Criterio profesional:** el ingeniero decide la aplicabilidad de documentación, tablas, ensayos, cálculos propios e hipótesis. Pilot_racks informa de incoherencias y limitaciones, pero no se atribuye autoridad para aprobar fuentes ni sustituye al profesional.
 4. **No inferencia:** no completar huecos con conocimiento general, no extrapolar capacidades entre referencias y no asumir compatibilidad entre fabricantes.
 5. **Estados cerrados:** usar exclusivamente `CONFORME`, `NO_CONFORME`, `SIN_EVIDENCIA` y `REQUIERE_JUSTIFICACION_INGENIERO` para los resultados técnicos.
-6. **Bloqueo seguro:** evidencia ausente, obsoleta, no validada o fuera de ámbito no puede alimentar una conclusión favorable.
+6. **Controles proporcionados:** la integridad matemática y las entradas indispensables sí se validan. La antigüedad, ausencia o discrepancia documental genera advertencias justificables y no bloqueos automáticos; una decisión profesional explícita de NO_UTILIZAR excluye el dato.
 7. **Reproducibilidad:** registrar versión del motor, reglas, datos de entrada y huella del resultado; los cambios en fórmulas o tablas requieren pruebas de regresión.
 8. **Separación de responsabilidades:** una extracción documental, una comprobación aislada y un dictamen técnico son niveles distintos. No presentarlos como equivalentes.
 9. **Preservación:** conservar intactos los archivos fuente aportados. Las adaptaciones se realizan en archivos nuevos o módulos separados y se documentan.
@@ -130,7 +130,7 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - Repositorio: `dgr198213-ui/Pilot_racks`.
 - Rama de trabajo: `main`.
 - Visibilidad comprobada: pública. No cambiarla sin autorización expresa.
-- Versión declarada en `package.json`: `0.6.0`.
+- Versión declarada en `package.json`: `0.8.0` (rama de trabajo; verificar merge y despliegue por separado).
 - Entorno: Node.js 18 o superior; no hay dependencias externas declaradas.
 - Existe una primera interfaz web estática en la raíz (`index.html`, `app/`) con almacenamiento local IndexedDB, espacios, proyectos, documentos y copia JSON. El despliegue GitHub Pages debe comprobarse por separado.
 - GitHub Actions está configurado; los resultados de cada ejecución deben comprobarse en la página de Actions.
@@ -285,3 +285,12 @@ Documento de continuidad del proyecto. Mantenerlo sincronizado con el código re
 La biblioteca local permite registrar datos técnicos asociados a un documento del mismo espacio y proyecto, con fabricante/referencia, revisión, página/sección/tabla/celda, valor, unidad y condiciones. Los registros nacen pendientes y no son ejecutables. La aprobación humana vuelve a verificar el SHA-256 del archivo local. Las correcciones generan revisiones nuevas; las copias de seguridad formato 3 incluyen estos registros.
 
 La interfaz no incorpora todavía extracción de IA ni conexión de datos locales con el motor de cálculo. La aprobación registra un nombre declarado, no autentica identidad ni crea una auditoría inviolable. Los resultados siguen siendo experimentales y no certificables.
+
+
+## Criterio profesional y fuentes independientes (v0.8.0)
+
+Pilot_racks permite trabajar con instalaciones sin fabricante comercial, incluidas estructuras diseñadas o fabricadas por talleres, siempre que el profesional pueda caracterizar los materiales, definir geometría y uniones, establecer acciones e hipótesis y justificar las verificaciones normativas aplicables. La aplicación no exige catálogo, tabla comercial ni referencia de fabricante para registrar datos o realizar cálculos experimentales.
+
+Los datos técnicos pueden proceder de ensayos, cálculos propios, tablas, bibliografía, normas, mediciones, experiencia profesional o documentación comercial. Los metadatos no disponibles se dejan vacíos. Los estados de fuente y las discrepancias generan avisos; no bloquean automáticamente el uso. La decisión profesional se registra como utilizar, utilizar con reservas o no utilizar, con justificación cuando corresponda.
+
+El motor de viga actual sigue siendo un modelo parcial y no vinculante. La capacidad de introducir una resistencia y calcular no significa que el material, la unión, la estabilidad o la estructura completa estén verificados. No se emiten certificados automáticos ni se presume cumplimiento normativo por obtener una utilización inferior a 1.
