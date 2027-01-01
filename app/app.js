@@ -294,7 +294,7 @@ $('#importar').addEventListener('change', async event => {
     if (![copia.proyectos, copia.documentos, copia.auditoria, copia.metodos, copia.componentes, copia.datosTecnicos, copia.registrosExpediente, copia.hallazgos].every(lista => Array.isArray(lista) && lista.every(item => item.espacioId === copia.espacio.id))) throw new Error('La copia contiene registros asociados a otro espacio.');
     const idsProyectos = new Set(copia.proyectos.map(item => item.id));
     const idsDocumentos = new Set(copia.documentos.map(item => item.id));
-    const idsComponentes = new Set(copia.componentes.map(item => item.id));
+    const idsComponentesCopia = new Set(copia.componentes.map(item => item.id));
     const croquisDelProyecto = copia.documentos.filter(item => item.categoria === 'CROQUIS');
     const idsCroquis = new Set(croquisDelProyecto.map(item => item.id));
     for (const hallazgo of copia.hallazgos) {
@@ -304,7 +304,7 @@ $('#importar').addEventListener('change', async event => {
         componenteIds: new Set(copia.componentes.filter(item => item.proyectoId === hallazgo.proyectoId).map(item => item.id)),
         croquisIds: new Set(croquisDelProyecto.filter(item => item.proyectoId === hallazgo.proyectoId).map(item => item.id))
       });
-      if (hallazgo.componenteId && !idsComponentes.has(hallazgo.componenteId)) throw new Error('Un hallazgo referencia un componente que no está en la copia.');
+      if (hallazgo.componenteId && !idsComponentesCopia.has(hallazgo.componenteId)) throw new Error('Un hallazgo referencia un componente que no está en la copia.');
       if ((hallazgo.croquisIds || []).some(id => !idsCroquis.has(id))) throw new Error('Un hallazgo referencia un croquis que no está en la copia.');
     }
     for (const registro of copia.registrosExpediente) {
