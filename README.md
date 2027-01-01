@@ -10,9 +10,11 @@ Repositorio de desarrollo del motor determinista y trazable para la evaluación 
 - No se emiten dictámenes certificables mientras existan verificaciones bloqueantes o evidencias pendientes.
 - Las capacidades no se extrapolan entre fabricantes ni referencias.
 
-## Estado inicial
+## Estado actual — v0.3.0 experimental
 
-Base de desarrollo v0.2.0. El trazado geométrico heredado se conserva separado del motor de evaluación. Las verificaciones estructurales se incorporarán incrementalmente y con pruebas.
+Se ha incorporado el primer núcleo mecánico: viga biapoyada sometida a carga uniformemente distribuida, con cálculo de momento máximo, reacción de apoyo y utilización respecto a una resistencia aportada.
+
+El resultado nunca se declara `CONFORME` ni permite emitir un dictamen. Incluso con utilización <= 1 permanece en `REQUIERE_JUSTIFICACION_INGENIERO`, porque todavía no se verifican flecha, estabilidad lateral, uniones, interacción de esfuerzos ni aplicabilidad de la resistencia.
 
 ## Desarrollo
 
@@ -25,4 +27,4 @@ npm run verify
 
 ## Límites
 
-Este software no constituye por sí mismo una acreditación, certificación ni validación normativa. Cada criterio técnico debe tener ámbito, fuente, versión y aprobación documentados.
+Este software no constituye por sí mismo una acreditación, certificación ni validación normativa. Cada criterio técnico debe tener ámbito, fuente, versión y aprobación documentados. El motor heredado de trazado y la capa completa de evidencias aún deben integrarse en este repositorio.
