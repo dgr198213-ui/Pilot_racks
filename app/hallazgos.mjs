@@ -4,6 +4,17 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 })[char]);
 
+async function esperarEspacioActivo() {
+  const selector = document.querySelector('#espacioActivo');
+  if (selector?.value) return selector.value;
+  return new Promise(resolve => {
+    const observer = new MutationObserver(() => {
+      if (selector?.value) { observer.disconnect(); resolve(selector.value); }
+    });
+    if (selector) observer.observe(selector, { childList: true, attributes: true });
+  });
+}
+
 async function iniciarPanelHallazgos() {
   const croquisList = document.querySelector('#croquis');
   if (!croquisList || document.querySelector('#panelHallazgos')) return;
@@ -48,7 +59,8 @@ async function iniciarPanelHallazgos() {
   croquisList.closest('.panel').insertAdjacentElement('afterend', panel);
   const almacen = await iniciarAlmacenLocal();
   const $ = id => panel.querySelector('#' + id);
-  const proyectos = await almacen.listarProyectos(document.querySelector('#espacioActivo')?.value);
+  const espacioInicial = await esperarEspacioActivo();
+  const proyectos = await almacen.listarProyectos(espacioInicial);
   for (const proyecto of proyectos) $('proyectoHallazgo').add(new Option(proyecto.nombre, proyecto.id));
   $('fechaHallazgo').value = new Date().toISOString().slice(0,10);
   const cargarOpciones = async () => {
