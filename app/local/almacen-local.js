@@ -261,8 +261,13 @@ export async function iniciarAlmacenLocal() {
       if (!(file instanceof Blob)) throw new Error('Selecciona un archivo válido.');
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('El espacio de trabajo no existe en este dispositivo.');
+      const proyectoId = String(datos.proyectoId || '').trim() || null;
+      if (proyectoId) {
+        const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+        if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del documento no pertenece al espacio activo.');
+      }
       const documento = {
-        id: id(), espacioId, nombre: file.name || 'documento-sin-nombre', tipoMime: file.type || 'application/octet-stream',
+        id: id(), espacioId, proyectoId, nombre: file.name || 'documento-sin-nombre', tipoMime: file.type || 'application/octet-stream',
         tamanoBytes: file.size, sha256: await hashArchivo(file), blob: file,
         fabricante: String(datos.fabricante || '').trim(), referencia: String(datos.referencia || '').trim(),
         categoria: String(datos.categoria || 'OTRO'), estadoValidacion: 'PENDIENTE_VALIDACION',
