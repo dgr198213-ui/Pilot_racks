@@ -47,5 +47,7 @@ assert.match(plantaGeneral.svg,/R-02/);
 assert.throws(() => generarPlanoGeneralInstalacion([]),/al menos una estantería/);
 assert.throws(() => generarPlanoGeneralInstalacion([{...implantacion[0],posicionXMm:40000}]),/fuera de los límites/);
 assert.throws(() => generarPlanoGeneralInstalacion([{...implantacion[0],orientacionGrados:45}]),/orientación/);
+assert.throws(() => generarPlanoGeneralInstalacion([implantacion[0],{...implantacion[1],posicionXMm:2000,posicionYMm:2000,orientacionGrados:0}]),/solapan/);
+assert.throws(() => generarPlanoGeneralInstalacion([implantacion[0],{...implantacion[1],naveAnchoMm:25000}]),/mismas dimensiones/);
 
 console.log('Planos de estantería y planta general: pruebas correctas');
