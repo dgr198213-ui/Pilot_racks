@@ -36,3 +36,21 @@ Un resultado con utilización <= 1 no se eleva a CONFORME: quedan fuera del mode
 - Placas base, anclajes y transmisión de acciones al suelo.
 - Acciones y combinaciones según el marco aplicable y evidencia de fabricante.
 - Interfaces multimarca explícitas; nunca inferir compatibilidad.
+
+## Evidencias versionadas — primera implementación
+
+`certificacion/evidencias.js` define un contrato documental independiente de los valores estructurales. Cada registro requiere identificador, fabricante, referencia exacta, nombre/revisión del documento, SHA-256, estado, validación y periodo de vigencia. El registro inicial `evidencias/registro.json` está vacío deliberadamente: no contiene capacidades ni evidencias ficticias.
+
+La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIGENTE_VALIDADA`, la validación humana está `APROBADA`, existe responsable y fecha de aprobación, el fabricante y la referencia coinciden exactamente y la evidencia está vigente en la fecha de evaluación. Una aprobación posterior a la fecha evaluada bloquea el uso. Los errores estructurales también bloquean por defecto.
+
+`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. El módulo no descarga ni almacena documentos; la conexión con almacenamiento documental queda pendiente. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
+
+## Inventario de componentes obligatorios
+
+`certificacion/componentes.js` impide que una lista vacía o incompleta de componentes obligatorios se interprete como instalación conforme. Si todos los identificadores requeridos están presentes, el resultado permanece en `REQUIERE_JUSTIFICACION_INGENIERO`: el inventario completo no demuestra por sí solo la seguridad estructural.
+
+La agregación de estados en `certificacion/estados.js` devuelve `SIN_EVIDENCIA` para una colección vacía y rechaza estados desconocidos.
+
+## Automatización de pruebas
+
+`.github/workflows/tests.yml` ejecuta `npm test` y `npm run verify` en push a `main` y pull requests dirigidas a `main`. El estado remoto debe consultarse en GitHub Actions antes de declarar CI superado.
