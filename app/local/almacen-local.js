@@ -284,11 +284,24 @@ export async function iniciarAlmacenLocal() {
     guardarContextoInstalacion: async (espacioId, proyectoId, datos = {}) => {
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El contexto no pertenece al proyecto.');
+      const informeIT = {
+        documentoId: String(datos.informeIT?.documentoId || '').trim() || null,
+        identificacion: String(datos.informeIT?.identificacion || '').trim(),
+        fecha: String(datos.informeIT?.fecha || '').trim(),
+        alcance: String(datos.informeIT?.alcance || '').trim()
+      };
+      if (informeIT.documentoId) {
+        const documento = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(informeIT.documentoId));
+        if (!documento || documento.espacioId !== espacioId || documento.categoria !== 'INFORME_IT_EXTERNO' ||
+            (documento.proyectoId && documento.proyectoId !== proyectoId)) {
+          throw new Error('El archivo IT debe estar registrado como documento externo y pertenecer al proyecto o biblioteca compartida.');
+        }
+      }
       const registro = {
         id: proyectoId, espacioId, proyectoId,
         fechaInstalacion: String(datos.fechaInstalacion || '').trim(),
         fechaEvaluacion: String(datos.fechaEvaluacion || '').trim(),
-        condicion: String(datos.condicion || '').trim(),
+        condicion: String(datos.condicion || '').trim(), informeIT,
         actualizado: new Date().toISOString()
       };
       if (!registro.fechaInstalacion || !registro.fechaEvaluacion || !['NUEVA','USADA'].includes(registro.condicion)) {
