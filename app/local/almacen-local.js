@@ -239,12 +239,13 @@ export async function iniciarAlmacenLocal() {
     exportarCopia: async espacioId => {
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('Espacio de trabajo no encontrado.');
-      const [proyectos, documentos, auditoria, metodos, componentes] = await Promise.all([
+      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos] = await Promise.all([
         peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['metodos'], 'readonly').objectStore('metodos').index('espacioId').getAll(espacioId)),
-        peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId))
+        peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').index('espacioId').getAll(espacioId))
       ]);
       const archivos = await Promise.all(documentos.map(async doc => {
         const bytes = new Uint8Array(await doc.blob.arrayBuffer());
@@ -252,7 +253,7 @@ export async function iniciarAlmacenLocal() {
         for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
       }));
-      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 2, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes };
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 3, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos };
     },
     cerrar: () => db.close()
   };
