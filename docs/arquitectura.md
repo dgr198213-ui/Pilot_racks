@@ -156,4 +156,16 @@ Los criterios de trabajo distinguen validación estática, de montaje, documenta
 
 La referencia detallada y las cautelas se registran en `docs/referencias-normativas-expediente.md`. En particular, los documentos no localizados se describen como no localizados en la biblioteca local, no como inexistentes; la cualificación y acreditación no se presumen; la fecha de próxima inspección es planificación y no se presenta como caducidad universal de un certificado.
 
-**Límite:** la interfaz permite registrar borradores y estados declarados, pero todavía no genera PDF/Word normalizados, no incorpora firma electrónica, no autentica al firmante y no emite validación/certificación vinculante. La revisión de los datos, el juicio profesional y la aprobación corresponden a la persona competente.
+**Límite:** la interfaz permite generar una vista HTML imprimible desde un registro guardado y utilizar la impresión del navegador para guardar un PDF. Esta salida no es todavía un PDF normalizado con numeración/cajetín controlados ni un documento Word editable. No incorpora firma electrónica, no autentica al firmante y no emite validación/certificación vinculante. La revisión de los datos, el juicio profesional y la aprobación corresponden a la persona competente.
+
+
+## Informes imprimibles locales — v1.0.1
+
+- `certificacion/informe-html.mjs` genera una representación HTML imprimible a partir de un registro guardado, con escape de contenido para evitar interpretar texto introducido como marcado.
+- `app/reportes.mjs` añade a la interfaz un selector de registros y prepara una ventana de impresión; el usuario puede guardar el resultado como PDF desde el navegador.
+- El informe incorpora identificación del espacio/proyecto, estado y revisión declarados del registro, campos cumplimentados, componentes del proyecto, documentos relacionados y croquis del proyecto con sus referencias, observaciones y SHA-256. Las imágenes JPG/JPEG, PNG y WebP se incrustan como vista visual; los PDF/HEIC/HEIF se identifican mediante metadatos y huella, sin conversión.
+- Se preservan los archivos originales. La salida advierte que no autentica al firmante, no aplica firma electrónica ni convierte el registro en una certificación.
+- El renderer es independiente de la interfaz y dispone de pruebas de escape HTML, selección de proyecto, adjuntos y múltiples croquis.
+- La PWA actualiza el shell a `pilot-racks-shell-v7` e incluye los módulos de informe en precaché.
+
+**Pendiente:** plantilla PDF normalizada y Word editable; registro estructurado de hallazgos con vínculos a croquis/componentes; anotaciones gráficas con coordenadas; pruebas de migración IndexedDB v3→v4 y de exportación/importación formato 6 en navegador real. La salida actual no sustituye la revisión técnica ni el control de versiones/firma.
