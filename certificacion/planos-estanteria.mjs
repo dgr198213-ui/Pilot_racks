@@ -165,6 +165,9 @@ export function generarPlanoGeneralInstalacion(modelos = []) {
   const naveLongitudMm = Number(modelos[0].naveLongitudMm);
   positivo(naveAnchoMm, 'La anchura de nave');
   positivo(naveLongitudMm, 'La longitud de nave');
+  if (modelos.some(modelo => Number(modelo.naveAnchoMm) !== naveAnchoMm || Number(modelo.naveLongitudMm) !== naveLongitudMm)) {
+    throw new Error('Todas las estanterías deben compartir las mismas dimensiones interiores de nave.');
+  }
   const racks = modelos.map(modelo => {
     const x = Number(modelo.posicionXMm);
     const y = Number(modelo.posicionYMm);
@@ -181,6 +184,14 @@ export function generarPlanoGeneralInstalacion(modelos = []) {
     return { id:String(modelo.identificador), nombre:String(modelo.nombre || modelo.identificador), x, y,
       width:footprintWidth, depth:footprintDepth, orientacion };
   });
+  for (let i = 0; i < racks.length; i++) {
+    for (let j = i + 1; j < racks.length; j++) {
+      const a = racks[i], b = racks[j];
+      const overlap = a.x < b.x + b.width && a.x + a.width > b.x &&
+        a.y < b.y + b.depth && a.y + a.depth > b.y;
+      if (overlap) throw new Error(`Las estanterías ${a.id} y ${b.id} se solapan en la planta.`);
+    }
+  }
   const canvasWidth = 1100, canvasHeight = 760, margin = 90;
   const scale = Math.min((canvasWidth - margin*2)/naveAnchoMm,(canvasHeight-margin*2)/naveLongitudMm);
   const drawW = naveAnchoMm*scale, drawH = naveLongitudMm*scale;
