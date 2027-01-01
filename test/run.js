@@ -1,9 +1,11 @@
 'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
 const assert = require('node:assert/strict');
 const { ESTADOS, agregarEstado } = require('../certificacion/estados');
 const { comprobarVigaBiapoyadaUDL } = require('../certificacion/estructuras');
 const { comprobarComponentesObligatorios } = require('../certificacion/componentes');
-const { ESTADOS_EVIDENCIA, ESTADOS_VALIDACION, validarEstructuraEvidencia, calcularSha256, verificarIntegridad, evaluarUsoEvidencia } = require('../certificacion/evidencias');
+const { ESTADOS_EVIDENCIA, ESTADOS_VALIDACION, validarEstructuraEvidencia, validarRegistroEvidencias, calcularSha256, verificarIntegridad, evaluarUsoEvidencia } = require('../certificacion/evidencias');
 
 assert.equal(ESTADOS.CONFORME, 'CONFORME');
 assert.equal(agregarEstado([]), ESTADOS.SIN_EVIDENCIA);
@@ -49,6 +51,9 @@ const evidencia = {
   vigencia: { desde: '2026-01-01', hasta: null }
 };
 assert.equal(validarEstructuraEvidencia(evidencia), true);
+const registro = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'evidencias', 'registro.json'), 'utf8'));
+assert.equal(validarRegistroEvidencias(registro), true);
+assert.throws(() => validarRegistroEvidencias({ schema_version: '1.0.0', evidencias: [evidencia, evidencia] }), /duplicado/);
 assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20', contenidoDocumento).utilizable, true);
 assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Otro fabricante', referencia: 'REF-001' }, '2026-12-20', contenidoDocumento).utilizable, false);
 assert.equal(evaluarUsoEvidencia({ ...evidencia, estado: ESTADOS_EVIDENCIA.OBSOLETA }, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20', contenidoDocumento).utilizable, false);
@@ -60,4 +65,4 @@ assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', 
 assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
 assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x'], componentes: [{ id: 'x' }, { id: 'x' }] }), /duplicado/);
 
-console.log('OK: estados, núcleo mecánico, inventario y evidencias (27 comprobaciones).');
+console.log('OK: estados, núcleo mecánico, inventario y evidencias (29 comprobaciones).');
