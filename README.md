@@ -1,326 +1,164 @@
-# Pilot Racks
-
-## Documento rector del proyecto
-
-Este README es la memoria operativa persistente del repositorio. Antes de modificar código, una persona o agente que retome el trabajo debe leer este documento, `docs/arquitectura.md` y `docs/registro-de-desarrollo.md`, inspeccionar el estado real de la rama y actualizar el registro al terminar cada incremento.
-
-**Objetivo:** desarrollar un motor determinista, reproducible y trazable para evaluar técnicamente instalaciones de almacenamiento industrial, con soporte monomarca y multimarca. El sistema debe distinguir con rigor entre datos disponibles, evidencias validadas, resultados calculados, hipótesis y asuntos pendientes.
+# Pilot_racks
 
-**No es el objetivo** crear un lector de catálogos que emita un OK automático, ni una herramienta que certifique por el mero hecho de ejecutar cálculos. La aplicación no debe emitir dictámenes certificables hasta que estén implementadas y justificadas todas las verificaciones aplicables y exista un proceso de aprobación competente.
+## Documento rector y memoria de continuidad
 
-## 1. Principios no negociables
+Este README fija el objetivo funcional y las reglas que deben respetar todas las personas y agentes que continúen el desarrollo. **Debe leerse antes de modificar el repositorio.** Si una nota histórica, plantilla antigua o código contradice este documento, prevalece este alcance aprobado y la discrepancia debe corregirse sin borrar la trazabilidad histórica.
+
+**Producto:** aplicación local-first para que un ingeniero reúna, ejecute y documente las validaciones técnicas necesarias para decidir si una instalación de almacenaje puede ser validada para su uso y certificada por el profesional competente.
+
+**Pilot_racks NO es una aplicación de inspecciones.** No crea, programa ni gestiona inspecciones, inspectores, daños, semáforos, periodicidades, planes de inspección ni acciones correctoras de una IT. La inspección técnica por experto es una actividad externa. La aplicación únicamente comprueba y examina el informe de IT como documento de entrada cuando resulte exigible.
+
+## 1. Reglas de producto no negociables
 
-1. **Determinismo:** mismas entradas, versiones de reglas y evidencias deben producir los mismos resultados.
-2. **Trazabilidad proporcional:** cada dato conserva el origen y los metadatos disponibles. Fabricante, referencia, documento, revisión, localizador y huella son opcionales cuando no existen o no resultan aplicables; su ausencia se advierte, no impide trabajar.
-3. **Criterio profesional:** el ingeniero decide la aplicabilidad de documentación, tablas, ensayos, cálculos propios e hipótesis. Pilot_racks informa de incoherencias y limitaciones, pero no se atribuye autoridad para aprobar fuentes ni sustituye al profesional.
-4. **No inferencia:** no completar huecos con conocimiento general, no extrapolar capacidades entre referencias y no asumir compatibilidad entre fabricantes.
-5. **Estados cerrados:** usar exclusivamente `CONFORME`, `NO_CONFORME`, `SIN_EVIDENCIA` y `REQUIERE_JUSTIFICACION_INGENIERO` para los resultados técnicos.
-6. **Controles proporcionados:** la integridad matemática y las entradas indispensables sí se validan. La antigüedad, ausencia o discrepancia documental genera advertencias justificables y no bloqueos automáticos; una decisión profesional explícita de NO_UTILIZAR excluye el dato.
-7. **Reproducibilidad:** registrar versión del motor, reglas, datos de entrada y huella del resultado; los cambios en fórmulas o tablas requieren pruebas de regresión.
-8. **Separación de responsabilidades:** una extracción documental, una comprobación aislada y un dictamen técnico son niveles distintos. No presentarlos como equivalentes.
-9. **Preservación:** conservar intactos los archivos fuente aportados. Las adaptaciones se realizan en archivos nuevos o módulos separados y se documentan.
-10. **Seguridad documental:** este repositorio es público temporalmente para facilitar la visualización y publicación mediante GitHub Pages. El usuario prevé cambiarlo a privado más adelante; no cambiar la visibilidad sin autorización expresa. En ningún caso se deben subir aquí materiales propietarios de fabricantes, normas completas, manuales, tablas de cálculo, capacidades, informes de clientes ni documentación técnica protegida. Que el repositorio pase a privado no concede derechos de reproducción o redistribución.
-11. **Local-first, sin custodia central:** todos los datos de trabajo de cada persona (espacios, proyectos, documentos, métodos, tablas, evidencias, configuraciones, resultados, informes, firmas y auditoría) se almacenan en el ordenador/dispositivo del propio usuario. No existe backend de datos, base de datos central, almacenamiento documental en nube ni cuenta obligatoria. GitHub Pages distribuye exclusivamente los archivos estáticos de la aplicación y sus actualizaciones.
-12. **Independencia de fabricantes:** no hay catálogo técnico cerrado ni biblioteca precargada de fabricante. La aplicación proporciona únicamente categorías neutrales de componentes; cada profesional incorpora los datos y documentos de los que tenga derecho de uso.
-13. **Privacidad por diseño:** no añadir analítica, telemetría, sincronización remota, API externa ni carga de documentos a servicios de IA. Cualquier futura función que implique salida de datos del dispositivo requiere decisión explícita, consentimiento informado y diseño separado; no forma parte del producto base.
+1. **Un expediente técnico único por instalación/proyecto.** Todas las validaciones y evidencias se integran en el mismo expediente.
+2. **Un informe técnico consolidado y un certificado conjunto.** No generar actas separadas que el usuario tenga que ensamblar. El certificado debe recoger el resultado de todas las validaciones aplicables y referenciar el informe/anexos y planos que forman parte de él.
+3. **La decisión y firma son profesionales.** La aplicación prepara cálculos, verificaciones, trazabilidad, informe y certificado propuesto. Nunca declara por sí sola conformidad normativa ni emite un certificado favorable automático.
+4. **Validaciones integradas:** documental, estática/estructural, montaje, componentes, cargas y validación global para uso. Cada una debe mostrar alcance, criterios, evidencias, resultados, limitaciones y estado.
+5. **Estados de validación:** `CONFORME`, `NO_CONFORME`, `PENDIENTE`, `NO_APLICABLE` (con justificación) y `SIN_EVIDENCIA`. No convertir ausencia de datos en conformidad.
+6. **Regla de bloqueo:** una validación aplicable no resuelta, una comprobación desfavorable o una evidencia obligatoria insuficiente impide proponer un certificado favorable. Los resultados favorables de un cálculo aislado no bastan.
+7. **IT externa, no módulo de inspección:** para instalación nueva con antigüedad de hasta un año no se exige informe de IT por experto por antigüedad. Para instalación nueva con más de un año y para instalación usada, se exige como documento de entrada cuando así lo establece UNE 58014:2025, §8.4 y Anexo A.3. Pilot_racks solo comprueba su existencia, identificación, fecha, alcance y relación con la instalación; no realiza ni gestiona la IT.
+8. **Planos de la instalación:** Pilot_racks debe poder generar y mantener planos técnicos de cada estantería/sistema, como mínimo en vistas de **planta, alzado y perfil**, con identificación, cotas, configuración y referencias necesarias. Debe generar también la distribución general de la instalación. Cada vista debe corresponder a la geometría y revisión del expediente. Los croquis/fotos/PDF aportados por el usuario se conservan como evidencia y no sustituyen automáticamente los planos generados.
+9. **No es CAD generalista:** el módulo gráfico se limita a la configuración técnica de sistemas de almacenaje y a la producción de sus planos; no es un editor CAD libre ni obliga a dibujar evidencias existentes.
+10. **Trazabilidad:** conservar versiones de geometría, componentes, datos, fuentes, métodos, reglas, cálculos, planos, informe y certificado. Registrar unidades, hipótesis, alcance, exclusiones y responsable.
+11. **No inferencia técnica:** no inventar características resistentes, dimensiones, compatibilidades, requisitos ni reglas. No extrapolar datos entre referencias o fabricantes.
+12. **Preservación:** mantener intactos documentos originales; las anotaciones, transformaciones y planos derivados se guardan como nuevos elementos.
+13. **Local-first:** documentos, evidencias, geometría, cálculos, métodos, planos, informes, certificados, firmas y auditoría permanecen en el dispositivo del usuario. No existe backend de datos, almacenamiento central, telemetría ni envío remoto.
+14. **Distribución:** GitHub Pages distribuye solo el shell estático y actualizaciones. IndexedDB es almacenamiento del perfil/origen del navegador; deben existir copias exportables y advertencias claras sobre sus límites.
+15. **Privacidad y propiedad intelectual:** el repositorio es público actualmente. No subir normas completas, documentos de clientes, catálogos, tablas, manuales ni datos propietarios de fabricantes. No cambiar la visibilidad sin autorización.
 
-## Arquitectura local-first obligatoria (decisión 2027-01-01)
-
-**Esta decisión sustituye cualquier referencia anterior a backend multiusuario, almacenamiento privado remoto o aislamiento mediante servidor.** Pilot_racks no custodia datos de usuarios.
-
-- La aplicación se distribuye como sitio estático/PWA (GitHub Pages u otro hosting estático).
-- Los espacios, proyectos, documentos binarios, métodos, tablas, evidencias, resultados, informes, firmas y auditoría se guardan en el almacenamiento local del navegador/dispositivo del usuario.
-- La primera implementación usa IndexedDB en el origen de la aplicación. La persistencia duradera depende del navegador y del dispositivo; no se debe prometer que el navegador nunca borrará esos datos.
-- IndexedDB no cifra por sí mismo los datos a nivel de aplicación. La protección depende también de la cuenta y seguridad del dispositivo; cualquier persona con acceso al mismo perfil del navegador podría acceder a ellos.
-- Se proporcionan copias de seguridad exportables/importables. El usuario debe guardar copias periódicas en otro soporte; no hay sincronización automática ni copia en servidores de Pilot_racks. Para compartir un proyecto entre profesionales se deberá transferir manualmente una copia exportada y controlar su acceso fuera de Pilot_racks.
-- El service worker almacena en caché únicamente el shell estático de la aplicación. No intercepta ni transmite archivos de usuario a servicios externos.
-- No incorporar backend de datos, base de datos central, object storage remoto, cuentas obligatorias, telemetría, analítica, API de terceros ni IA remota para documentos en el producto base.
-- La futura extracción con IA, si se autoriza, debe ejecutarse localmente o ser una función externa explícita y desactivada por defecto, con explicación y consentimiento antes de transmitir datos.
-- La aplicación debe funcionar sin conexión después de cargar su shell y no depender de conectividad para consultar/editar datos locales.
-- Los datos de fabricantes los aporta el profesional. El producto solo incorpora una taxonomía neutral de componentes sin capacidades ni dimensiones propietarias.
-
-**Límite técnico:** IndexedDB guarda datos en el dispositivo, dentro del perfil/origen del navegador; no equivale a una carpeta ordinaria visible del sistema de archivos. Si se borra el almacenamiento del navegador o se pierde el dispositivo, pueden perderse datos. La copia de seguridad local exportada es obligatoria para uso profesional. En fases posteriores se puede añadir acceso a carpeta local mediante APIs del navegador, manteniendo siempre la opción de copia/exportación y sin enviar datos a servidores.
-
-### Primera interfaz implementada
-
-- `index.html`: interfaz de espacios, proyectos y biblioteca documental.
-- `app/local/almacen-local.js`: IndexedDB local para espacios, proyectos, documentos binarios y eventos de auditoría.
-- `app/app.js`: flujo de creación, carga, listado, descarga, exportación e importación.
-- `manifest.webmanifest` y `sw.js`: instalación PWA y caché del shell estático.
-- `certificacion/contratos-locales.js`: contratos de datos locales comprobables desde Node.
-- Los documentos recién cargados se etiquetan `PENDIENTE_VALIDACION`. SHA-256 comprueba integridad del archivo, no autenticidad ni validez técnica.
-- La importación de copias verifica SHA-256 antes de guardar. La emisión de certificados sigue bloqueada.
-## 2. Alcance funcional previsto
-
-### 2.1 Evidencias y documentación
-
-- Registro de documentos de fabricante: catálogo, ficha, memoria, tabla de cargas, instrucciones de montaje y documentación de uniones/anclajes.
-- Identificación por fabricante, referencia, familia, documento, edición/revisión y fecha.
-- Estados documentales diferenciados: borrador, pendiente de validación, vigente validado, obsoleto o rechazado.
-- Almacenamiento de SHA-256, origen, fecha de incorporación, responsable, validación y observaciones.
-- Control de vigencia y sustitución: una versión nueva no debe borrar el historial ni actualizar silenciosamente instalaciones anteriores.
-- La extracción asistida por IA solo genera propuestas pendientes de revisión.
-
-### 2.2 Configuración de instalación
-
-- Definición de geometría, distribución, niveles, módulos, calles, pasillos, obstáculos y condiciones del edificio.
-- Definición de cargas, unidades, hipótesis, equipos de manutención y condiciones de operación.
-- Asignación por componente y ubicación de fabricante y referencia exacta; no basta con asignar una marca global a toda la instalación.
-- Registro de suelo/losa, placas base, anclajes y condiciones de apoyo cuando existan datos suficientes.
-
-### 2.3 Motor técnico
-
-- Cálculos mecánicos reproducibles con unidades explícitas y validación de entradas.
-- Verificaciones de geometría, holguras, deformaciones, resistencia, estabilidad, uniones, anclajes y transmisión de acciones al suelo, según el alcance efectivamente implementado.
-- Cada regla debe declarar fórmula/método, unidades, supuestos, límites de aplicación, fuente y versión.
-- Una comprobación no implementada debe quedar identificada como pendiente o `SIN_EVIDENCIA`; nunca se presume superada.
-
-### 2.4 Multimarca
-
-- Mantener separadas las bases de datos y evidencias de cada fabricante.
-- No combinar ni promediar capacidades de componentes de marcas distintas.
-- Las interfaces entre fabricantes requieren evidencia explícita de compatibilidad y justificación técnica.
-- Una interfaz cruzada sin evidencia comienza en `REQUIERE_JUSTIFICACION_INGENIERO`; si existe contradicción demostrada, puede resultar `NO_CONFORME`.
-- El conjunto queda limitado por el componente o unión más restrictivo, siempre que el método de cálculo y la compatibilidad estén demostrados.
-
-### 2.5 Informe y gobernanza
-
-- Identificador único, emisor, instalación/cliente, fecha, alcance y versión del software.
-- Inventario de componentes y evidencias utilizadas, con versiones y huellas.
-- Resultados por regla, entradas, unidades, hipótesis, bloqueos y justificaciones.
-- Identificación de quien revisa/aprueba y registro de cambios.
-- No habilitar emisión certificable mientras existan verificaciones aplicables sin resolver o evidencias bloqueantes.
-
-### 2.6 Producto para ingenieros independientes
-
-El producto final no debe depender de una biblioteca de fabricante precargada ni de que el titular de la aplicación suministre los datos técnicos. Cada ingeniero debe poder:
-
-- Crear y gestionar uno o varios espacios de trabajo y sus proyectos/instalaciones, almacenados localmente en su dispositivo.
-- Incorporar sus propios manuales, tablas de cálculo, fichas, informes de ensayo y demás evidencias para las que tenga derecho de uso.
-- Registrar sus propias hojas o métodos de cálculo, con versión, unidades, hipótesis, ámbito de aplicación, autoría y pruebas de validación.
-- Introducir la geometría, cargas, condiciones de uso, equipos de manutención y configuración real de la instalación.
-- Definir el inventario de piezas/componentes que forman cada instalación y asignar a cada uno su fabricante, referencia y evidencia, sin que la aplicación aporte ni redistribuya el material propietario.
-- Ejecutar las comprobaciones aplicables y generar un informe o certificado técnico con resultados, límites, evidencias, versiones y trazabilidad.
-
-La aplicación debe distinguir entre una plantilla genérica de componentes (por ejemplo, bastidor, montante, larguero, diagonal, unión, placa base, anclaje, protección, accesorio y elemento de seguridad) y los datos técnicos concretos de cada fabricante. Las plantillas genéricas describen qué elementos puede contener una instalación; no asignan dimensiones, resistencias, capacidades ni compatibilidades.
-
-### 2.7 Identidad profesional, revisión y firma
-
-El informe final debe permitir identificar al profesional responsable con los datos que correspondan a su actividad: nombre, organización o condición de independiente, datos profesionales/de contacto, identificación profesional cuando proceda, alcance de intervención, fecha y declaración de responsabilidad. Los campos obligatorios deberán configurarse según el tipo de informe y los requisitos aplicables; no inventar números de colegiación, acreditaciones ni habilitaciones.
-
-Se contemplan dos vías de firma, claramente diferenciadas:
-
-1. **Firma electrónica:** integración con un proveedor o mecanismo de firma que permita verificar la identidad, integridad, sello de tiempo y estado de la firma según el nivel de servicio elegido.
-2. **Firma manuscrita:** apartado de firma dibujada a mano o imagen de firma, asociado al nombre y datos del profesional, fecha y versión exacta del documento firmado.
-
-Una firma dibujada o una imagen insertada no debe etiquetarse como firma electrónica cualificada ni presentarse automáticamente como equivalente legal. La aplicación debe conservar el documento firmado, su huella, la versión previa a la firma, el método utilizado y el resultado de verificación disponible. La validez y suficiencia de cada modalidad dependerán del contexto y de los requisitos legales/contractuales aplicables.
-
-## 3. Marcos técnicos y normativos de referencia
-
-El proyecto contempla como marcos de trabajo, según su ámbito y aplicabilidad, UNE-EN ISO/IEC 17020:2012, UNE-EN 15629:2009, UNE-EN 15512, UNE-EN 15620, EN 10025, FEM 10.2.06, ISO 9001, ISO 14001, ISO 45001 y UNE-EN 1090. La mera mención de una norma no significa que el software implemente sus requisitos ni que una salida esté validada conforme a ella.
-
-El usuario ha aportado al contexto del proyecto los documentos UNE 58014:2025, UNE 58018:2022, UNE 58013:2016, UNE-EN 15512:2021+A1:2024 y UNE-EN 15629:2009. Sus requisitos concretos deben consultarse en los documentos originales cuando se implemente una regla; no inventar cláusulas, valores ni criterios por memoria. No copiar los PDF al repositorio público.
-
-Los valores de ejemplo mencionados en conversaciones (por ejemplo L/200, L/150, H/200, túneles peatonales de 2,1 m o altura de carretilla +250 mm) no son reglas universales. Solo podrán convertirse en reglas parametrizadas cuando se documente la fuente, el contexto, el sistema y la condición de aplicación.
-
-Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equivalen a acreditación del software, de la empresa ni de sus informes.
-
-## 4. Estado real del repositorio
-
-- Repositorio: `dgr198213-ui/Pilot_racks`.
-- Rama principal observada: `main`. Rama de trabajo actual: `bookish-umbrella`.
-- Visibilidad comprobada: pública. No cambiarla sin autorización expresa.
-- Versión declarada en `package.json`: `1.1.0`.
-- Entorno: Node.js 18 o superior; no hay dependencias externas declaradas.
-- La interfaz web estática (`index.html`, `app/`) utiliza IndexedDB local para espacios, proyectos, documentos, croquis, componentes, métodos, datos técnicos, registros de expediente y hallazgos; incluye copias JSON formato 7. El despliegue GitHub Pages debe comprobarse por separado.
-- GitHub Actions está configurado; los resultados de cada ejecución deben comprobarse en la página de Actions.
-- La ejecución remota de CI debe citarse por commit y resultado; no confundir un run anterior con el estado del último commit.
-
-### Implementado
-
-- `certificacion/estados.js`: estados técnicos cerrados; la agregación de una lista vacía devuelve `SIN_EVIDENCIA` y los estados desconocidos se rechazan.
-- `certificacion/evidencias.js`: estructura, validación de metadatos, política de uso por vigencia/fabricante/referencia y comprobación SHA-256.
-- `certificacion/componentes.js`: bloqueo de inventarios vacíos o incompletos.
-- `evidencias/registro.json`: plantilla de registro vacía, sin datos de fabricante inventados.
-- `certificacion/estructuras.js`: función experimental `comprobarVigaBiapoyadaUDL` para viga biapoyada con carga uniformemente distribuida; admite resistencia aportada como dato técnico, sin exigir fabricante ni documento. Las discrepancias de fuente producen advertencias; `NO_UTILIZAR` excluye el dato.
-- `certificacion/cli.js`: valida el registro y resuelve evidencias únicamente por `evidencia_id`; bloquea el uso mientras no exista acceso al contenido documental para verificar SHA-256.
-- `escenarios/demo.json`: escenario de demostración.
-- `test/run.js`: pruebas del núcleo mecánico, agregación de estados, inventario y política de evidencias.
-- `.github/workflows/tests.yml`: CI para `npm test` y `npm run verify` en push y pull request.
-- `index.html`, `app/app.js`, `app/styles.css`: primera interfaz web local.
-- `app/local/almacen-local.js`: IndexedDB para espacios, proyectos, documentos y eventos locales.
-- `manifest.webmanifest`, `sw.js`: shell PWA y caché de recursos estáticos.
-- `certificacion/contratos-locales.js`: contratos de espacios, proyectos, documentos y copias.
-- `certificacion/expediente.mjs`: siete plantillas de validación/inspección, checklist documental por proyecto y criterios de periodicidad/cobertura; no emite certificados.
-- `docs/referencias-normativas-expediente.md`: mapa de referencias y decisiones contrastadas con las ediciones aportadas.
-- `certificacion/tipos-componentes.js`: taxonomía neutral de componentes sin datos propietarios.
-- `docs/arquitectura.md`: arquitectura y límites actuales.
-- `docs/registro-de-desarrollo.md`: registro cronológico de cambios.
-
-### Límite del cálculo existente
-
-El módulo de viga calcula `Mmax = q·L²/8`, `R = q·L/2` y la utilización frente a una resistencia aportada. La entrada `datoTecnico` permite utilizar un valor elegido por el ingeniero sin exigir fabricante ni documento local. Si la decisión profesional es `NO_UTILIZAR`, el dato se excluye; la ausencia de documento, una fuente antigua/no verificada o una discrepancia de huella se comunican como advertencias. Las entradas matemáticas indispensables y las unidades reconocidas sí se validan. Si la utilización supera 1 devuelve `NO_CONFORME` para el modelo introducido. Si no supera 1 devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, nunca `CONFORME`, y mantiene `vinculante=false`.
-
-Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre flecha, pandeo lateral, estabilidad global, uniones, interacción de esfuerzos, imperfecciones, combinaciones, factores parciales, placas base, anclajes o suelo. El resultado es experimental y no vinculante; la responsabilidad de seleccionar y justificar los datos corresponde al ingeniero.
-
-### Pruebas y CI
-
-Comandos: `npm test` y `npm run verify`. La suite incluye pruebas del núcleo mecánico, datos técnicos, croquis, contratos y plantillas del expediente, checklist documental y verificaciones de demo. El workflow `.github/workflows/tests.yml` comprueba sintaxis de módulos, ejecuta las pruebas y verifica la demo. El resultado remoto de CI debe confirmarse por commit antes de afirmar que una revisión concreta está desplegada.
-
-## 5. Material heredado pendiente de integrar
-
-Se dispone de un paquete fuente `verificador_motor.zip` que fue analizado localmente. Contenía:
-
-- `verificador/trazado.js`: motor determinista de distribución/maquetación de estantería selectiva sobre rejilla de 50 mm, con filas simples/dobles, chimeneas, pilares y pasillos; incluye comprobación independiente y fuerza bruta de referencia.
-- `verificador/verificar.js`: verificaciones legacy R-01 a R-07. No se consideran certificables ni normativamente validadas.
-- `verificador/catalogo.js`: consultas a catálogos por fabricante.
-- `verificador/autotest.js`: escenarios, comparaciones de fuerza bruta y pruebas de determinismo.
-- Escenarios históricos de nave y catálogos de Kimer, Record, SP 80-115 y Esnova, además de scripts auxiliares.
-
-Resultados de pruebas del paquete original registrados en el análisis previo: 6/6 escenarios, 60/60 comparaciones con fuerza bruta y 100/100 pruebas de determinismo. Estos resultados pertenecen al paquete original, no a la rama actual de `Pilot_racks`.
-
-Decisiones de integración:
-
-- Portar primero el motor de trazado y sus pruebas, conservando el algoritmo y comparando salidas con la versión fuente.
-- Mantener las reglas legacy aisladas y etiquetadas como no validadas; no migrarlas como reglas normativas por defecto.
-- No importar automáticamente catálogos ni convertir sus datos en evidencias aprobadas.
-- No subir documentos de fabricante ni catálogos potencialmente protegidos al repositorio público.
-- Corregir el riesgo de que una instalación sin componentes obligatorios pueda obtener un estado favorable: la ausencia de elementos requeridos debe bloquear la evaluación.
-
-También existe una adaptación local previa `verificador_adaptado_v0.2.0.zip` con una propuesta inicial de registro de evidencias, estados, multimarca, CLI y pruebas. No asumir que está integrada en GitHub. Revisar y portar sus módulos de forma selectiva, verificando el código real antes de reutilizarlo.
-
-## 6. Hoja de ruta priorizada
-
-### Fase A — Consolidar el núcleo existente
-
-1. Inspeccionar rama, archivos y commits actuales antes de cada intervención.
-2. Añadir pruebas de validación de entradas, unidades, límites y casos extremos al módulo mecánico.
-3. Corregir el tratamiento de instalaciones vacías y componentes obligatorios.
-4. Definir contratos de datos comunes para componente, evidencia, regla, entrada y resultado.
-
-### Fase B — Evidencias versionadas
-
-1. Implementar registro de evidencias con identificador estable, fabricante, referencia, documento, revisión, fecha, SHA-256 y estado.
-2. Implementar validación humana explícita y control de vigencia.
-3. Crear una única función de política que determine si una evidencia puede usarse; por defecto, denegar.
-4. Añadir pruebas para borrador, pendiente, validada, obsoleta, hash incorrecto, referencia no coincidente y sustitución de versión.
-5. Mantener documentos fuente fuera del repositorio público; almacenar referencias seguras y metadatos no sensibles.
-
-### Fase C — Trazado y configuración
-
-1. Integrar `trazado.js` conservando el original y sus pruebas.
-2. Modelar instalación y asignación de componentes por tramo/nivel/ubicación.
-3. Separar geometría de distribución de las verificaciones estructurales.
-4. Comprobar que escenarios sin datos obligatorios nunca generan `CONFORME`.
-
-### Fase D — Verificaciones estructurales
-
-Implementar de forma incremental y con pruebas independientes: largueros; bastidores y montantes; diagonales; uniones; estabilidad; placas base; anclajes; suelo/losa; acciones y combinaciones. Cada cálculo debe indicar explícitamente qué queda fuera.
-
-### Fase E — Multimarca, espacios locales y dictamen
-
-1. Modelar interfaces entre componentes y fabricantes.
-2. Exigir evidencia específica para compatibilidad y capacidad de unión.
-3. Resolver estados por regla y agregarlos sin ocultar bloqueos.
-4. Añadir auditoría, control de cambios e informes reproducibles.
-5. Mantener deshabilitada la emisión certificable hasta completar y revisar el alcance de validación.
-6. Completar la gestión local de espacios/proyectos, validación de integridad de copias, exportación/importación y recuperación ante pérdida de dispositivo. No crear autenticación ni almacenamiento remoto.
-7. Incorporar perfil profesional del firmante, flujo de revisión y dos modalidades separadas: firma manuscrita/digitalizada y firma electrónica verificable.
-
-## 7. Política implementada de evidencias
-
-El registro `evidencias/registro.json` está vacío de forma intencionada. Cada evidencia futura debe contener fabricante y referencia exactos, documento y revisión, SHA-256, estado, aprobación humana y fechas de vigencia. `evaluarUsoEvidencia` deniega el uso salvo que el registro sea estructuralmente válido, esté en `VIGENTE_VALIDADA`, tenga validación `APROBADA` con responsable y fecha, coincida exactamente con fabricante/referencia y esté vigente en la fecha evaluada. Una aprobación posterior a la fecha de evaluación también bloquea el uso.
-
-La función SHA-256 solo compara los bytes que se le entregan con la huella registrada; no prueba autenticidad, autoría ni validez técnica. El núcleo mecánico exige que esa comparación se ejecute antes de utilizar la evidencia. `validarRegistroEvidencias` rechaza IDs duplicados y registros mal formados.
-
-**Límite de confianza:** el prototipo comprueba que el registro declara una aprobación y un responsable, pero todavía no autentica al aprobador ni protege el registro frente a cambios no autorizados. No usarlo como flujo real de aprobación hasta incorporar autenticación, permisos, persistencia protegida y auditoría. La CLI no acepta objetos de evidencia embebidos en escenarios. La interfaz local inicial permite cargar documentos en IndexedDB, calcular SHA-256, listarlos y descargarlos. Todavía no existe un flujo completo de validación técnica; el estado inicial de cada documento es `PENDIENTE_VALIDACION`.
-
-`comprobarComponentesObligatorios` impide que una instalación vacía o con componentes requeridos ausentes avance como conforme. Incluso con todos los componentes presentes, devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, porque el inventario no sustituye las verificaciones estructurales.
-
-## Métodos y componentes locales (incremento v0.6.0)
-
-- El usuario puede registrar componentes por proyecto con tipo genérico, nombre, fabricante/referencia aportados por él, ubicación y vínculo a documento local.
-- El usuario puede registrar métodos de cálculo con versión, objetivo, alcance, entradas/unidades, procedimiento, limitaciones y documento de origen.
-- Ambos registros permanecen en IndexedDB local y se incluyen en copias de seguridad.
-- Los componentes nacen como `PENDIENTE_REVISION`; los métodos nacen como `PENDIENTE_VALIDACION`.
-- Los métodos son descriptivos y no ejecutables. No se usa `eval`, funciones dinámicas ni ejecución de fórmulas aportadas por usuarios.
-- No se ha implementado aprobación de métodos ni su conexión vinculante con el motor.
-- La copia de seguridad formato 2 incluye métodos y componentes; la importación mantiene compatibilidad con formato 1.
-
-## 8. Protocolo obligatorio para continuar el trabajo
-
-Al retomar el proyecto:
-
-1. Leer este README, `docs/arquitectura.md` y `docs/registro-de-desarrollo.md`.
-2. Consultar el estado real de `main` y de la rama de trabajo, los commits recientes y los archivos relevantes. No confiar solo en resúmenes de conversación.
-3. Identificar qué está implementado, qué está probado y qué es únicamente una propuesta.
-4. Elegir el siguiente incremento pequeño de la hoja de ruta; no abrir módulos paralelos sin necesidad.
-5. Escribir o ampliar pruebas antes de considerar terminado el cambio.
-6. Ejecutar `npm test` y `npm run verify`; ejecutar además lint, typecheck o build si se incorporan esos scripts.
-7. Revisar el diff y confirmar que no se han añadido documentos protegidos, datos de clientes, secretos ni valores técnicos sin procedencia.
-8. Actualizar este README solo cuando cambie el estado, la arquitectura, las decisiones o la hoja de ruta; añadir el detalle cronológico en `docs/registro-de-desarrollo.md`.
-9. Informar con precisión: archivos cambiados, commit, pruebas ejecutadas y resultado, limitaciones y siguiente paso.
-10. No afirmar despliegue, CI, conformidad normativa o certificación si no se han verificado expresamente.
-
-## 9. Criterio de aceptación de cada incremento
-
-Un cambio solo se considera terminado cuando:
-
-- Tiene alcance definido y no introduce reglas universales sin fuente.
-- Sus entradas, unidades, supuestos y salidas están documentados.
-- Dispone de pruebas reproducibles, incluidos casos negativos y de bloqueo.
-- Respeta el modelo de evidencias y no eleva datos pendientes a validados.
-- No infiere compatibilidad multimarca.
-- Conserva trazabilidad suficiente para reproducir el resultado.
-- El registro de desarrollo refleja el cambio y sus limitaciones.
-
-## 10. Próximo paso recomendado
-
-Siguiente incremento recomendado: completar la generación/maquetación de informes a partir de estos registros, vincular croquis con componentes y hallazgos, y probar exportación/restauración con expedientes completos. Después desarrollar la caracterización de materiales, soldaduras/uniones, estabilidad, anclajes y suelo, con métodos, fuentes y límites explícitos. No incorporar backend de datos, autenticación central ni almacenamiento remoto.
+## 2. Arquitectura funcional objetivo
+
+Un expediente contiene:
+
+- Identificación de cliente, emplazamiento, instalación, sistema/sistemas y alcance.
+- Antigüedad y condición (nuevo/usado), con regla documental condicional de IT.
+- Edificio, suelo/losa, obstáculos, equipos de manutención, condiciones de uso y cargas.
+- Geometría de distribución y configuración de cada alineación, módulo, vano, nivel y componente.
+- Inventario de componentes con fabricante/referencia cuando se conozcan, datos técnicos y evidencias.
+- Documentos originales y evidencias asociadas, incluidos croquis, fotografías, PDF y escaneos.
+- Métodos de cálculo y reglas aplicables con fuente, versión, entradas, unidades y límites.
+- Resultados de todas las validaciones y decisiones/justificaciones del ingeniero.
+- Planos generados y sus revisiones.
+- Informe técnico consolidado y certificado conjunto, con aprobación y firma profesional.
+
+### Validaciones que forman el certificado conjunto
+
+| Validación | Contenido |
+|---|---|
+| Documental | Existencia, correspondencia, suficiencia, revisión y vigencia de proyectos, especificaciones, planos, placas, manuales, certificados y documentos exigibles. La mera presencia de un archivo no acredita conformidad. |
+| Estática/estructural | Acciones y combinaciones; resistencia y estabilidad global/local; largueros, bastidores, montantes, diagonales, uniones, placas base, anclajes, suelo/losa, deformaciones y demás verificaciones aplicables al sistema. |
+| Montaje | Correspondencia entre configuración/proyecto y montaje documentado, componentes, geometría, tolerancias, anclajes, uniones, placas y evidencias disponibles. No es una inspección periódica ni un registro de daños. |
+| Componentes | Identificación, características, propiedades resistentes, compatibilidad e interfaces entre componentes y fabricantes, con evidencia suficiente. |
+| Cargas | Unidades de carga, cargas por nivel/vano/bastidor, configuración, hipótesis, limitaciones operativas, cálculos y placas de características/carga. |
+| Validación global para uso | Agregación razonada de las anteriores, comprobación condicional del informe de IT externo y conclusión profesional sobre el alcance evaluado. |
+
+Cada validación incluye estado, criterios, datos de entrada, documentos/evidencias, comprobaciones realizadas, resultados, reservas, exclusiones y asuntos pendientes. `NO_APLICABLE` exige justificación expresa.
+
+## 3. Planos y documentación gráfica
+
+La generación de planos es una función central del producto, no un anexo opcional.
+
+- **Plano general de planta:** distribución de la instalación, calles/alineaciones, posición y orientación de estanterías, pasillos, cotas, obstáculos, zonas y referencias de identificación.
+- **Plano de cada estantería:** vistas de planta, alzado y perfil, con dimensiones y configuración real del sistema; identificación de alineación, módulo/vano, niveles, bastidores, largueros, arriostramientos, apoyos y elementos relevantes según el tipo de sistema.
+- **Cotas y anotaciones:** unidades, niveles, luces, alturas, profundidades, anchuras, separaciones, holguras y referencias que correspondan al sistema y a las verificaciones aplicables.
+- **Trazabilidad gráfica:** escala, leyenda, cajetín, identificador de plano, proyecto, revisión, fecha, estado, autor y relación con los componentes/resultados. No inventar cotas: todo valor debe proceder de geometría introducida, medición o fuente identificada.
+- **Salida:** visualización e impresión/exportación a PDF; la estructura debe permitir incorporar otros formatos técnicos en una fase posterior.
+- **Croquis aportados:** adjuntar foto, imagen, PDF o escaneo como evidencia de entrada; conservar siempre el original. Asociarlo al proyecto y, cuando corresponda, a componente/ubicación/validación.
+
+**Precisión normativa:** UNE-EN 15629:2009, §8.1 exige planos pertinentes del edificio, obstáculos y situación/medidas absolutas del sistema, incluyendo el equipo de manutención previsto. Su Anexo B(a) describe planos que detallan dimensiones y posición de la estantería, holguras y anchuras de pasillo. UNE-EN 15512:2021+A1:2024 contiene representaciones de sistemas en vistas lateral y de planta (por ejemplo, figuras 2 y 3). La exigencia de producir sistemáticamente las tres vistas (planta, alzado y perfil) queda además fijada como requisito funcional explícito de Pilot_racks; no se atribuirá literalmente a una cláusula que no lo diga.
+
+## 4. Contenido del informe y certificado
+
+El **informe técnico único** debe consolidar:
+
+- Identificación del cliente, instalación, emplazamiento, sistemas, alcance, objetivos y fechas.
+- Normativa y criterios aplicados, herramientas y versiones utilizadas.
+- Relación de documentación recibida y examinada, con estado y trazabilidad.
+- Resultados de validación documental, estática, montaje, componentes, cargas y validación global.
+- Cálculos, entradas, unidades, hipótesis, justificaciones, planos y evidencias.
+- Comprobación documental de IT cuando sea exigible; no incorpora ni reproduce una inspección gestionada por la aplicación.
+- Deficiencias, pendientes, no aplicables justificados, reservas, exclusiones y verificaciones no realizadas.
+- Conclusión conjunta y decisión/observaciones del profesional responsable.
+
+El **certificado conjunto** incluirá como mínimo los elementos de UNE 58014:2025, Anexo B.1: quién certifica, qué certifica, a quién, qué equipo/elementos, ámbito, características/prestaciones, fecha, firma de persona competente/experto y anexo de cualificación. Debe enlazar inequívocamente con el informe consolidado, revisiones y planos que lo sustentan.
+
+La aplicación no autentica por sí sola la identidad ni convierte una firma dibujada en firma electrónica cualificada. No afirmar validez legal automática. La persona competente revisa, aprueba y firma la versión exacta del conjunto documental.
+
+## 5. Base normativa aportada y reglas de uso
+
+Documentos fuente disponibles en el contexto del proyecto (no copiarlos al repositorio público):
+
+- UNE 58014:2025.
+- UNE 58018:2022.
+- UNE 58013:2016.
+- UNE-EN 15512:2021+A1:2024.
+- UNE-EN 15629:2009.
+
+Referencias ya contrastadas para este alcance:
+
+- UNE 58014:2025, §8.3: validación documental de existencia de documentación necesaria (proyectos, planos, placas, manuales, etc.) y la requerida por la norma especificada.
+- UNE 58014:2025, §8.4: validación para uso tras validaciones estática, de montaje y documental; IT por experto para equipo con más de un año o usado.
+- UNE 58014:2025, Anexo A: responsabilidades sobre certificado conjunto y actualización de validaciones/IT.
+- UNE 58014:2025, Anexo B.1 y B.2: contenido mínimo del certificado y contenido/preparación del informe de validación.
+- UNE-EN 15629:2009, §5 y §8.1: especificación de la distribución/configuración y requisitos de planos del edificio, obstáculos, posición y dimensiones del sistema.
+- UNE-EN 15629:2009, Anexo B(a): planos con dimensiones y posición de estantería, holguras y anchuras de pasillo.
+- UNE-EN 15512:2021+A1:2024: criterios de diseño estructural; las vistas de figuras y los modelos de cálculo deben utilizarse en su ámbito, sin extrapolaciones.
+- UNE 58018:2022: se utiliza como referencia de documentación y mantenimiento cuando proceda; sus procedimientos de inspección no se implementan como funciones de Pilot_racks.
+- UNE 58013:2016: aplicar únicamente a procesos de reparación/sustitución cuando formen parte del alcance de una validación concreta; no convertirla en un módulo de inspecciones.
+
+Toda regla de software debe registrar cláusula/figura/tabla exacta, edición, ámbito, entradas, unidades, método, condiciones de aplicación y prueba asociada. Si el requisito no se ha contrastado en el documento fuente, queda pendiente; no completar por memoria ni conocimiento general.
+
+## 6. Arquitectura técnica obligatoria
+
+- Aplicación estática/PWA, local-first y utilizable sin conexión tras cargar el shell.
+- IndexedDB para datos y binarios locales; copias de seguridad exportables/importables con validación de integridad.
+- Sin cuentas obligatorias, backend, base de datos central, almacenamiento en nube, analítica, telemetría, sincronización ni IA remota.
+- Núcleo de cálculo determinista separado de UI, persistencia, dibujo y generación de documentos.
+- Módulos de validación separados, orquestados por el expediente único.
+- Modelo geométrico paramétrico de racks independiente del renderizador de planos.
+- Generador único de informe/certificado que consume el estado consolidado del expediente.
+- Pruebas automatizadas para estados, bloqueos, cálculos, geometría, planos, informes, copias y reglas condicionales.
+- Preservar datos pendientes como pendientes. No tratar ejemplos ni simulaciones como datos reales o validados.
+
+## 7. Estado del código conocido al iniciar esta consolidación
+
+Repositorio: `dgr198213-ui/Pilot_racks`. Rama principal observada: `main`. La interfaz existente usa IndexedDB y dispone de proyectos, documentos, croquis, componentes, métodos, datos técnicos, registros de expediente y hallazgos. Existe un cálculo experimental de viga biapoyada con carga uniforme; no constituye un cálculo completo ni certificable de estanterías.
+
+Módulos existentes relevantes:
+- `certificacion/expediente.mjs`: plantillas de validación/inspección heredadas; deben refactorizarse para el expediente único y retirar las plantillas/funciones operativas de inspección.
+- `certificacion/informe-html.mjs` y `app/reportes.mjs`: generación imprimible heredada; debe sustituirse por el informe consolidado y certificado conjunto.
+- `certificacion/croquis.mjs`: contrato de adjuntos gráficos existentes; conservar la capacidad de incorporar originales.
+- `app/local/almacen-local.js`: persistencia local.
+- `app/app.js`, `index.html`, `app/styles.css`: interfaz existente.
+- `test/`: pruebas Node existentes; ampliar con pruebas de regresión para las reglas de producto.
+
+El HTML de simulación revisado generó un «Informe de inspección técnica por experto» y mezcló campos de IT con datos de diseño/validación. Es una salida de tipo incorrecto para el objetivo del producto. No debe corregirse solo cambiando el título: hay que corregir el modelo de expediente, el enrutamiento de plantillas y el generador de documentos.
+
+## 8. Hoja de ruta de desarrollo
+
+1. **Fijar el alcance y limpiar el modelo de expediente:** README, arquitectura, registro de desarrollo, contratos y pruebas. Eliminar el flujo de IT como tipo de expediente; conservar la referencia documental condicional.
+2. **Modelo geométrico de instalación y estantería:** planta general, alineaciones, módulos, vanos, niveles, bastidores, largueros, perfil y apoyos, con cotas y unidades.
+3. **Generador de planos:** planta, alzado y perfil por estantería más plano general; revisión, escala, leyenda y cajetín; exportación imprimible/PDF.
+4. **Motor de requisitos y validaciones:** matriz de requisitos aplicables; validación documental, estática, montaje, componentes y cargas; regla de IT externa por antigüedad/condición.
+5. **Agregación y decisión profesional:** estados y bloqueos conjuntos; no favorable automático.
+6. **Informe único y certificado conjunto:** estructura normativa, anexos, planos, evidencias, resultados, cualificación, aprobación y firma.
+7. **Pruebas integrales y revisión:** nuevos/ usados, antigüedad límite, ausencia de IT cuando no aplica, falta de evidencia, fallo estructural, sistema multimarca, planos incompletos, exportación/restauración local.
+8. **Verificación de CI, revisión del diff y documentación:** sin merge ni despliegue hasta autorización expresa.
+
+## 9. Protocolo para cualquier agente que retome el proyecto
+
+1. Leer este README, `docs/arquitectura.md`, `docs/referencias-normativas-expediente.md` y `docs/registro-de-desarrollo.md`.
+2. Consultar rama, commit, árbol y código real antes de actuar.
+3. No preguntar otra vez por objetivos ya fijados aquí.
+4. No introducir módulos de inspección, informes de IT ni campos de gestión de IT.
+5. Mantener el informe único y el certificado conjunto como resultado de todas las validaciones.
+6. Consultar los PDF originales antes de implementar requisitos normativos concretos.
+7. Trabajar incrementalmente y con pruebas antes del código.
+8. Ejecutar `npm test` y `npm run verify`; comprobar también CI remoto del commit concreto.
+9. Actualizar README y registro de desarrollo al cerrar cada incremento.
+10. No hacer merge, cambiar visibilidad ni desplegar sin autorización expresa.
+11. Informar solo de cambios, pruebas y resultados realmente verificados.
 
 ---
 
-Documento de continuidad del proyecto. Mantenerlo sincronizado con el código real; ante cualquier discrepancia, prevalece el estado verificable del repositorio y debe corregirse este documento.
-
-## Datos técnicos y revisión documental (v0.7.0)
-
-La biblioteca local permite registrar datos técnicos asociados a un documento del mismo espacio y proyecto, con fabricante/referencia, revisión, página/sección/tabla/celda, valor, unidad y condiciones. Los registros nacen pendientes y no son ejecutables. La aprobación humana vuelve a verificar el SHA-256 del archivo local. Las correcciones generan revisiones nuevas; las copias de seguridad formato 3 incluyen estos registros.
-
-La interfaz no incorpora todavía extracción de IA ni conexión de datos locales con el motor de cálculo. La aprobación registra un nombre declarado, no autentica identidad ni crea una auditoría inviolable. Los resultados siguen siendo experimentales y no certificables.
-
-
-## Criterio profesional y fuentes independientes (v0.8.0)
-
-Pilot_racks permite trabajar con instalaciones sin fabricante comercial, incluidas estructuras diseñadas o fabricadas por talleres, siempre que el profesional pueda caracterizar los materiales, definir geometría y uniones, establecer acciones e hipótesis y justificar las verificaciones normativas aplicables. La aplicación no exige catálogo, tabla comercial ni referencia de fabricante para registrar datos o realizar cálculos experimentales.
-
-Los datos técnicos pueden proceder de ensayos, cálculos propios, tablas, bibliografía, normas, mediciones, experiencia profesional o documentación comercial. Los metadatos no disponibles se dejan vacíos. Los estados de fuente y las discrepancias generan avisos; no bloquean automáticamente el uso. La decisión profesional se registra como utilizar, utilizar con reservas o no utilizar, con justificación cuando corresponda.
-
-El motor de viga actual sigue siendo un modelo parcial y no vinculante. La capacidad de introducir una resistencia y calcular no significa que el material, la unión, la estabilidad o la estructura completa estén verificados. No se emiten certificados automáticos ni se presume cumplimiento normativo por obtener una utilización inferior a 1.
-
-
-## Croquis y evidencias gráficas (v0.9.0)
-
-La aplicación permite incorporar fotografías, croquis escaneados, imágenes y PDF a un proyecto, con asociación opcional a un componente. Conserva el original, registra procedencia, revisión, referencias y observaciones, y muestra miniaturas locales cuando el formato lo permite. No es un editor CAD ni modifica los archivos. Los croquis se incluyen en las copias locales formato 5; se mantiene la importación de formatos 1–4.
-
-
-## Expediente técnico y validación (v1.0.0)
-
-Se incorpora un primer modelo local de expediente por proyecto. Incluye checklist de documentación (especificaciones, planos, placas, manual, PRSES, validaciones e inspección) y siete plantillas estructuradas: certificado de validación para uso, anexo de cualificación, informe de validación, actas estática, montaje y documental, e informe de inspección experta. Los registros se guardan en IndexedDB, se asocian a documentos locales y se incluyen en copias formato 6; la importación sigue aceptando formatos 1–5.
-
-La checklist distingue archivos vinculados al proyecto, documentos en biblioteca compartida y documentos no localizados en la biblioteca local. La presencia de un archivo no se interpreta como suficiencia ni conformidad. La aplicación no marca automáticamente validaciones como conformes, no acredita personas/organismos, no firma y no emite certificados. Los estados de registro son declarativos.
-
-Los criterios codificados incluyen inspección al menos cada 12 meses; cobertura del 100% en almacenes manuales; cobertura mínima anual del 20% y ciclo completo de 60 meses en automáticos; actuación sobre riesgo ámbar dentro de cuatro semanas y descarga/aislamiento inmediato para riesgo rojo. La aplicación no clasifica daños automáticamente sin las mediciones y límites normativos aplicables.
-
-
-## Informes imprimibles locales (v1.0.1)
-
-Se añade un generador de informes a partir de los registros guardados en el expediente. El usuario selecciona el registro y abre una vista HTML preparada para imprimir o guardar como PDF desde el navegador. El contenido incluye los campos cumplimentados, datos del espacio y proyecto, componentes de ese proyecto, documentos relacionados y croquis con referencias, observaciones y huellas SHA-256. Las imágenes compatibles se incorporan como vista visual; los originales no se alteran.
-
-La salida conserva el estado declarado del registro y advierte que no autentica al firmante, no aplica firma electrónica ni convierte el documento en una certificación. No existe todavía una plantilla PDF normalizada ni exportación Word editable.
-
-
-## Hallazgos de inspección vinculados (v1.1.0)
-
-Se incorpora un registro estructurado de hallazgos de inspección: observaciones, daños, desviaciones y asuntos pendientes de evaluación. Cada hallazgo se vincula a un proyecto y puede relacionarse con un componente y varios croquis/fotografías del mismo proyecto. Se guardan descripción, ubicación, clasificación y estado declarados, medidas inmediatas, acción correctora, responsable, fechas y justificación/cierre. La clasificación no es automática y sigue siendo responsabilidad del profesional.
-
-IndexedDB migra a versión 5 y las copias locales pasan al formato 7. La importación mantiene compatibilidad con los formatos 1–6 y valida las asociaciones. Los informes imprimibles incorporan los hallazgos del proyecto seleccionado.
+**Regla de continuidad:** Pilot_racks valida técnicamente instalaciones y prepara su certificación profesional. No inspecciona estanterías ni gestiona inspecciones. Los planos y el certificado consolidado forman parte del producto central.
