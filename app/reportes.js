@@ -27,7 +27,7 @@ export function renderizarInformeHtml({ espacio, proyecto, registro, documentos 
   const adjuntos = documentos.filter(doc => (registro.documentoIds || []).includes(doc.id));
   const htmlCroquis = croquis.map(item => {
     const imagen = imagenes[item.id];
-    const vista = imagen ? `<img src="${imagen}" alt="${escaparInforme(item.titulo)}">` : '';
+    const vista = imagen ? `<img src="${escaparInforme(imagen)}" alt="${escaparInforme(item.titulo)}">` : '';
     return `<article class="evidencia">${vista}<h3>${escaparInforme(item.titulo || item.nombre)}</h3>
       <p>Original: ${escaparInforme(item.nombre)} · Tipo: ${escaparInforme(item.tipoAdjunto || item.tipoMime)}
       · Revisión: ${escaparInforme(item.revision || 'No indicada')}</p>
@@ -78,7 +78,6 @@ export function renderizarInformeHtml({ espacio, proyecto, registro, documentos 
   ${croquis.length ? '<section><h2>Croquis y evidencias gráficas</h2>' + htmlCroquis + '</section>' : ''}
   <div class="aviso"><strong>Alcance y responsabilidad:</strong> los datos, estados, hipótesis, conclusiones y declaraciones incluidos proceden del registro local y son responsabilidad de quien los introduce y firma. La presencia de documentos o croquis no acredita su suficiencia, autenticidad ni conformidad. Deben revisarse las fuentes originales, el alcance real, las verificaciones aplicables, las exclusiones y la cualificación de las personas intervinientes. No se ha aplicado firma electrónica ni autenticación de identidad.</div>
   <p class="meta">Para obtener PDF: utiliza la función Imprimir del navegador y selecciona «Guardar como PDF». Comprueba la maquetación y el contenido antes de distribuir.</p>
-  <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script>
   </body></html>`;
 }
 
