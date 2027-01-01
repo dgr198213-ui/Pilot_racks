@@ -34,11 +34,13 @@ const checklistVacio = evaluarDocumentacionExpediente([]);
 assert.equal(checklistVacio.length, DOCUMENTOS_BASE_EXPEDIENTE.length);
 assert.ok(checklistVacio.every(item => item.estado === 'NO_LOCALIZADO_EN_BIBLIOTECA'));
 const checklist = evaluarDocumentacionExpediente([
-  { id: 'DOC-1', categoria: 'PLANOS_INSTALACION' },
-  { id: 'DOC-2', categoria: 'PLANOS_INSTALACION' }
-]);
+  { id: 'DOC-1', categoria: 'PLANOS_INSTALACION', proyectoId: 'PRO-001' },
+  { id: 'DOC-2', categoria: 'PLANOS_INSTALACION', proyectoId: 'PRO-001' }
+], 'PRO-001');
 assert.equal(checklist.find(item => item.id === 'PLANOS_INSTALACION').cantidad, 2);
-assert.equal(checklist.find(item => item.id === 'PLANOS_INSTALACION').estado, 'ARCHIVO_LOCALIZADO');
+assert.equal(checklist.find(item => item.id === 'PLANOS_INSTALACION').estado, 'ARCHIVO_VINCULADO_AL_PROYECTO');
 assert.equal(checklist.find(item => item.id === 'MANUAL_PROVEEDOR').estado, 'NO_LOCALIZADO_EN_BIBLIOTECA');
+const compartido = evaluarDocumentacionExpediente([{ id: 'DOC-SHARED', categoria: 'MANUAL_PROVEEDOR' }], 'PRO-001');
+assert.equal(compartido.find(item => item.id === 'MANUAL_PROVEEDOR').estado, 'ARCHIVO_COMPARTIDO_SIN_VINCULAR');
 
 console.log('OK: plantillas de expediente, reglas de inspección, referencias documentales y validación de registros (24 comprobaciones).');
