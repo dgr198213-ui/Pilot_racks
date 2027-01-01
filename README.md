@@ -90,7 +90,7 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - `certificacion/componentes.js`: bloqueo de inventarios vacíos o incompletos.
 - `evidencias/registro.json`: plantilla de registro vacía, sin datos de fabricante inventados.
 - `certificacion/estructuras.js`: función experimental `comprobarVigaBiapoyadaUDL` para viga biapoyada con carga uniformemente distribuida; ahora exige evidencia aprobada, vigente, coincidente y con SHA-256 verificado.
-- `certificacion/cli.js`: entrada CLI para el escenario demo.
+- `certificacion/cli.js`: valida el registro y resuelve evidencias únicamente por `evidencia_id`; bloquea el uso mientras no exista acceso al contenido documental para verificar SHA-256.
 - `escenarios/demo.json`: escenario de demostración.
 - `test/run.js`: pruebas del núcleo mecánico, agregación de estados, inventario y política de evidencias.
 - `.github/workflows/tests.yml`: CI para `npm test` y `npm run verify` en push y pull request.
@@ -171,7 +171,7 @@ El registro `evidencias/registro.json` está vacío de forma intencionada. Cada 
 
 La función SHA-256 solo compara los bytes que se le entregan con la huella registrada; no prueba autenticidad, autoría ni validez técnica. El núcleo mecánico exige que esa comparación se ejecute antes de utilizar la evidencia. `validarRegistroEvidencias` rechaza IDs duplicados y registros mal formados.
 
-**Límite de confianza:** el prototipo comprueba que el registro declara una aprobación y un responsable, pero todavía no autentica al aprobador ni protege el registro frente a cambios no autorizados. No usarlo como flujo real de aprobación hasta incorporar autenticación, permisos, persistencia protegida y auditoría. Todavía no existe almacenamiento documental ni interfaz de carga/validación.
+**Límite de confianza:** el prototipo comprueba que el registro declara una aprobación y un responsable, pero todavía no autentica al aprobador ni protege el registro frente a cambios no autorizados. No usarlo como flujo real de aprobación hasta incorporar autenticación, permisos, persistencia protegida y auditoría. La CLI no acepta objetos de evidencia embebidos en escenarios. Todavía no existe almacenamiento documental ni interfaz de carga/validación.
 
 `comprobarComponentesObligatorios` impide que una instalación vacía o con componentes requeridos ausentes avance como conforme. Incluso con todos los componentes presentes, devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, porque el inventario no sustituye las verificaciones estructurales.
 
