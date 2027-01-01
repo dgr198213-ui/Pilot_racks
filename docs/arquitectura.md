@@ -122,3 +122,10 @@ El motor experimental de viga ya no exige una evidencia documental estructurada 
 Las copias locales pasan a formato 4. La importación mantiene compatibilidad con formatos 1, 2 y 3. La integridad de los archivos incluidos en la copia sigue verificándose; una discrepancia entre la huella asociada a un dato y el archivo actual se conserva como advertencia y no elimina el dato.
 
 **Límite:** esta versión todavía no implementa un cálculo completo de estructuras artesanales ni un procedimiento completo de certificación. La ampliación elimina barreras documentales artificiales; no sustituye la caracterización del material, la evaluación de soldaduras/uniones, estabilidad, anclajes, suelo, acciones, combinaciones ni la comprobación de las normas aplicables. No se habilita emisión automática de certificados.
+
+
+### Consumo de datos técnicos por el núcleo experimental
+
+`comprobarVigaBiapoyadaUDL` admite `datoTecnico` como fuente de la resistencia a flexión. Convierte explícitamente unidades de momento admitidas a N·mm, conserva el ID y origen del dato y registra su decisión profesional. No exige fabricante ni documento. Si el profesional ha marcado el dato como `NO_UTILIZAR`, el motor no lo emplea; si la fuente es antigua, no está verificada o carece de documento/condiciones, añade advertencias. Las unidades no reconocidas y los valores no numéricos sí se rechazan porque impedirían una operación dimensionalmente coherente.
+
+Este enlace es experimental y limitado a una resistencia de momento para una viga biapoyada con carga uniforme. No representa todavía un flujo general de selección de datos ni un cálculo completo de estanterías.
