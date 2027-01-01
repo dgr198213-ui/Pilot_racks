@@ -44,3 +44,10 @@
 - Añadir pruebas explícitas de hash alterado en la ruta integrada del núcleo mecánico.
 - Persistencia/almacenamiento seguro de documentos y flujo auditado de aprobación humana.
 - Validar y endurecer el esquema del inventario de componentes obligatorios.
+
+## 2027-01-01 — Validación del registro documental
+
+- Se incorpora `validarRegistroEvidencias`, que valida la estructura del registro y rechaza identificadores de evidencia duplicados.
+- Se amplían las pruebas a 29 aserciones; el test carga y valida `evidencias/registro.json`.
+- Se documenta el límite de confianza: el prototipo verifica campos declarados, pero aún no autentica al aprobador ni protege el registro frente a modificaciones no autorizadas.
+- La suite cubre ahora el bloqueo del cálculo cuando el contenido documental no coincide con su SHA-256.
