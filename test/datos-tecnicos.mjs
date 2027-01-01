@@ -1,35 +1,51 @@
 import assert from 'node:assert/strict';
-import { ESTADOS_DATO_TECNICO, validarDatoTecnico, evaluarUsoDatoTecnico } from '../certificacion/datos-tecnicos.mjs';
+import { ESTADOS_FUENTE_DATO, DECISIONES_PROFESIONALES, validarDatoTecnico, evaluarUsoDatoTecnico } from '../certificacion/datos-tecnicos.mjs';
 
-const documento = { id: 'DOC-01', espacioId: 'ESP-01', sha256: 'a'.repeat(64), fabricante: 'Fabricante de prueba', referencia: 'REF-01', estadoValidacion: 'PENDIENTE_VALIDACION' };
 const base = {
   id: 'DATO-01', datoRaizId: 'DATO-01', revision: 1, espacioId: 'ESP-01', proyectoId: 'PRO-01',
-  documentoId: 'DOC-01', fabricante: 'Fabricante de prueba', referencia: 'REF-01', revisionDocumento: 'B',
-  localizador: { pagina: '18', seccion: '4.2', tabla: '7', celda: 'fila 3' },
-  nombreDato: 'Momento resistente declarado', valor: 12.5, unidad: 'kN·m',
-  condiciones: 'Configuración y perfil indicados en la ficha', origen: 'TRANSCRIPCION_MANUAL',
-  estado: ESTADOS_DATO_TECNICO.PENDIENTE_VALIDACION, validacion: null, hashDocumento: documento.sha256,
-  ejecutable: false
+  documentoId: null, fabricante: '', referencia: '', revisionDocumento: '',
+  localizador: {}, nombreDato: 'Límite elástico adoptado', valor: 200, unidad: 'N/mm²',
+  condiciones: 'Valor adoptado conforme a la justificación incorporada al expediente',
+  origen: 'CALCULO_PROPIO', estadoFuente: ESTADOS_FUENTE_DATO.NO_VERIFICADO,
+  decisionProfesional: { decision: DECISIONES_PROFESIONALES.UTILIZAR, responsable: 'Ingeniero de prueba', fecha: '2027-01-01', justificacion: 'Hipótesis documentada en el expediente.' },
+  hashDocumento: null, ejecutable: false
 };
-const contexto = { espacioId: 'ESP-01', proyectoIds: new Set(['PRO-01']), documento };
+const contexto = { espacioId: 'ESP-01', proyectoIds: new Set(['PRO-01']) };
 assert.equal(validarDatoTecnico(base, contexto), true);
-assert.equal(evaluarUsoDatoTecnico(base, { ...contexto, fabricante: base.fabricante, referencia: base.referencia }).utilizable, false);
-assert.throws(() => validarDatoTecnico({ ...base, unidad: '' }, contexto), /unidad/);
-assert.throws(() => validarDatoTecnico({ ...base, localizador: {} }, contexto), /página, sección, tabla o celda/);
+const usoSinFabricante = evaluarUsoDatoTecnico(base, contexto);
+assert.equal(usoSinFabricante.utilizable, true);
+assert.ok(usoSinFabricante.advertencias.some(item => item.includes('Fabricante no identificado')));
+assert.ok(usoSinFabricante.advertencias.some(item => item.includes('localizador')));
+assert.ok(usoSinFabricante.advertencias.some(item => item.includes('NO_VERIFICADO')));
+
+const antiguo = { ...base, estadoFuente: ESTADOS_FUENTE_DATO.ANTIGUO };
+assert.equal(evaluarUsoDatoTecnico(antiguo, contexto).utilizable, true);
+const otraReferencia = { ...base, fabricante: 'Taller A', referencia: 'Perfil soldado X' };
+assert.equal(evaluarUsoDatoTecnico(otraReferencia, { ...contexto, fabricante: 'Fabricante B', referencia: 'REF-B' }).utilizable, true);
+assert.ok(evaluarUsoDatoTecnico(otraReferencia, { ...contexto, fabricante: 'Fabricante B' }).advertencias.some(item => item.includes('no coincide')));
+
+const sinDecision = { ...base, decisionProfesional: null };
+assert.equal(evaluarUsoDatoTecnico(sinDecision, contexto).utilizable, true);
+assert.ok(evaluarUsoDatoTecnico(sinDecision, contexto).advertencias.some(item => item.includes('No consta una decisión')));
+
+const conReservas = { ...base, decisionProfesional: { decision: DECISIONES_PROFESIONALES.UTILIZAR_CON_RESERVAS, justificacion: 'Material identificado mediante ensayo representativo.' } };
+assert.equal(evaluarUsoDatoTecnico(conReservas, contexto).utilizable, true);
+assert.ok(evaluarUsoDatoTecnico(conReservas, contexto).advertencias.some(item => item.includes('con reservas')));
+assert.throws(() => validarDatoTecnico({ ...base, decisionProfesional: { decision: DECISIONES_PROFESIONALES.UTILIZAR_CON_RESERVAS } }, contexto), /requiere justificación/);
+
+const noUtilizar = { ...base, decisionProfesional: { decision: DECISIONES_PROFESIONALES.NO_UTILIZAR, justificacion: 'No se considera representativo.' } };
+assert.equal(evaluarUsoDatoTecnico(noUtilizar, contexto).utilizable, false);
+assert.equal(evaluarUsoDatoTecnico(noUtilizar, contexto).bloqueos.length, 1);
+assert.throws(() => validarDatoTecnico({ ...base, valor: Infinity }, contexto), /valor/);
 assert.throws(() => validarDatoTecnico({ ...base, espacioId: 'ESP-02' }, contexto), /no pertenece/);
 assert.throws(() => validarDatoTecnico({ ...base, proyectoId: 'PRO-02' }, contexto), /proyecto/);
-assert.throws(() => validarDatoTecnico({ ...base, documentoId: 'DOC-02' }, contexto), /documento de origen/);
-assert.throws(() => validarDatoTecnico({ ...base, ejecutable: true }, contexto), /no se ejecutan/);
-assert.throws(() => validarDatoTecnico({ ...base, fabricante: 'Fabricante distinto' }, contexto), /fabricante no coincide/);
-assert.throws(() => validarDatoTecnico({ ...base, referencia: 'REF-OTRA' }, contexto), /referencia no coincide/);
-assert.throws(() => validarDatoTecnico({ ...base, valor: Infinity }, contexto), /valor/);
+assert.throws(() => validarDatoTecnico({ ...base, ejecutable: true }, contexto), /nunca como código/);
+assert.throws(() => validarDatoTecnico({ ...base, hashDocumento: 'no-hash' }, contexto), /SHA-256/);
 
-const aprobado = { ...base, estado: ESTADOS_DATO_TECNICO.APROBADO, validacion: { estado: 'APROBADA', responsable: 'Revisor de prueba', fecha: '2027-01-01', hashComprobado: documento.sha256 } };
-assert.equal(validarDatoTecnico(aprobado, contexto), true);
-assert.equal(evaluarUsoDatoTecnico(aprobado, { ...contexto, fabricante: base.fabricante, referencia: base.referencia }).utilizable, true);
-assert.equal(evaluarUsoDatoTecnico(aprobado, { ...contexto, fabricante: 'Otro', referencia: base.referencia }).utilizable, false);
-assert.equal(evaluarUsoDatoTecnico(aprobado, { ...contexto, fabricante: base.fabricante, referencia: 'OTRA' }).utilizable, false);
-assert.equal(evaluarUsoDatoTecnico(aprobado, { ...contexto, fabricante: base.fabricante, referencia: base.referencia, documento: { ...documento, sha256: 'b'.repeat(64) } }).utilizable, false);
-assert.throws(() => validarDatoTecnico({ ...aprobado, validacion: null }, contexto), /validación registrada/);
-assert.throws(() => validarDatoTecnico({ ...aprobado, validacion: { ...aprobado.validacion, hashComprobado: 'b'.repeat(64) } }, contexto), /huella SHA-256/);
-console.log('OK: datos técnicos, trazabilidad, estados, unidades, ámbito y bloqueos (15 comprobaciones).');
+const documento = { id: 'DOC-01', espacioId: 'ESP-01', sha256: 'a'.repeat(64), fabricante: 'Fabricante A', referencia: 'REF-A' };
+const vinculado = { ...base, documentoId: 'DOC-01', hashDocumento: documento.sha256, fabricante: 'Taller artesanal', referencia: 'Pieza propia' };
+const advertenciasDocumento = evaluarUsoDatoTecnico(vinculado, { ...contexto, documento, fabricante: 'Fabricante B', referencia: 'REF-B' });
+assert.equal(advertenciasDocumento.utilizable, true);
+assert.ok(advertenciasDocumento.advertencias.some(item => item.includes('huella')));
+assert.ok(advertenciasDocumento.advertencias.some(item => item.includes('fabricante')));
+console.log('OK: datos técnicos flexibles, fuentes no comerciales, decisiones profesionales y advertencias (18 comprobaciones).');
