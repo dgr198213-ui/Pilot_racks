@@ -19,6 +19,8 @@ export function validarDatoTecnico(dato, contexto = {}) {
   if (contexto.espacioId && dato.espacioId !== contexto.espacioId) throw new TypeError('El dato técnico no pertenece al espacio activo');
   if (contexto.proyectoIds && !contexto.proyectoIds.has(dato.proyectoId)) throw new TypeError('El proyecto del dato técnico no pertenece al espacio');
   if (contexto.documento && (contexto.documento.id !== dato.documentoId || contexto.documento.espacioId !== dato.espacioId)) throw new TypeError('El documento de origen no coincide o pertenece a otro espacio');
+  if (contexto.documento?.fabricante && contexto.documento.fabricante !== dato.fabricante) throw new TypeError('El fabricante no coincide con los metadatos del documento');
+  if (contexto.documento?.referencia && contexto.documento.referencia !== dato.referencia) throw new TypeError('La referencia no coincide con los metadatos del documento');
   if (!(typeof dato.valor === 'number' && Number.isFinite(dato.valor)) && !(typeof dato.valor === 'string' && dato.valor.trim())) throw new TypeError('valor debe ser un número finito o texto no vacío');
   if (!dato.localizador || !['pagina', 'seccion', 'tabla', 'celda'].some(key => dato.localizador[key] !== undefined && dato.localizador[key] !== null && String(dato.localizador[key]).trim() !== '')) throw new TypeError('Indica página, sección, tabla o celda de origen');
   if (!SHA256_RE.test(dato.hashDocumento || '')) throw new TypeError('hashDocumento debe ser SHA-256 hexadecimal');
