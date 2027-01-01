@@ -1,3 +1,4 @@
+import { generarPlanosEstanteria } from './planos-estanteria.mjs';
 import { consolidarValidaciones, TIPOS_VALIDACION } from './validaciones-consolidadas.mjs';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -50,9 +51,7 @@ export function renderizarInformeConsolidadoHtml({
   ).join('');
   const planosHtml = modelos.filter(item => item.proyectoId === proyecto.id).map(rack => {
     // La geometría se presenta como vistas generadas en la propia aplicación.
-    const { generarPlanosEstanteria } = globalThis.__pilotRackPlanos || {};
-    if (!generarPlanosEstanteria) return '';
-    return generarPlanosEstanteria({
+        return generarPlanosEstanteria({
       id:rack.identificador, nombre:rack.nombre, profundidadMm:rack.profundidadMm,
       alturaMm:rack.alturaMm, vanos:rack.vanos
     }).map(plano => planoSvg(rack,plano)).join('');
