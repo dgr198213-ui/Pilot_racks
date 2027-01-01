@@ -18,6 +18,7 @@ const base = {
     { id: 'CRO-1', proyectoId: 'PRO-1', componenteId: 'CMP-1', nombre: 'croquis-1.jpg', titulo: 'Croquis 1', tipoAdjunto: 'JPG', sha256: 'b'.repeat(64), referencias: 'Eje A-B' },
     { id: 'CRO-2', proyectoId: 'PRO-1', nombre: 'croquis-2.pdf', titulo: 'Croquis 2', tipoAdjunto: 'PDF', sha256: 'c'.repeat(64) }
   ],
+  hallazgos: [{ id: 'HAL-1', proyectoId: 'PRO-1', componenteId: 'CMP-1', croquisIds: ['CRO-1'], codigo: 'H-01', titulo: 'Daño en larguero', descripcion: 'Deformación observada', clasificacion: 'AMBAR', estado: 'ABIERTO', fechaDeteccion: '2027-01-01', medidasInmediatas: 'Aislar el nivel', accionCorrectora: 'Sustituir el elemento', justificacion: 'Evaluación del inspector' }],
   imagenes: { 'CRO-1': 'data:image/jpeg;base64,AAAA' }
 };
 const html = renderizarInformeHtml(base);
@@ -28,6 +29,9 @@ assert.match(html, /Plano\.pdf/);
 assert.match(html, /Bastidor A/);
 assert.match(html, /Croquis 1/);
 assert.match(html, /Croquis 2/);
+assert.match(html, /Hallazgos y acciones/);
+assert.match(html, /Daño en larguero/);
+assert.match(html, /Aislar el nivel/);
 assert.match(html, /data:image\/jpeg;base64,AAAA/);
 assert.match(html, /no constituye una certificación/);
 assert.throws(() => renderizarInformeHtml({}), /Faltan datos/);
