@@ -5,10 +5,9 @@
     "luz_mm": 2700,
     "carga_lineal_N_mm": 12,
     "resistencia_momento_Nmm": 12000000,
-    "evidencia": null,
+    "evidencia_id": null,
     "fabricante": null,
     "referencia": null,
-    "fecha_evaluacion": "2027-01-01",
-    "contenido_documento": null
+    "fecha_evaluacion": "2027-01-01"
   }
 }
