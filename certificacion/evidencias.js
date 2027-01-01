@@ -41,6 +41,18 @@ function validarEstructuraEvidencia(e) {
   }
   return true;
 }
+function validarRegistroEvidencias(registro) {
+  if (!registro || typeof registro !== 'object' || Array.isArray(registro)) throw new TypeError('El registro debe ser un objeto');
+  texto(registro.schema_version, 'schema_version');
+  if (!Array.isArray(registro.evidencias)) throw new TypeError('evidencias debe ser un array');
+  const ids = new Set();
+  for (const evidencia of registro.evidencias) {
+    validarEstructuraEvidencia(evidencia);
+    if (ids.has(evidencia.id)) throw new TypeError(`Identificador de evidencia duplicado: ${evidencia.id}`);
+    ids.add(evidencia.id);
+  }
+  return true;
+}
 function calcularSha256(contenido) {
   if (!Buffer.isBuffer(contenido) && typeof contenido !== 'string') throw new TypeError('contenido debe ser Buffer o string');
   return crypto.createHash('sha256').update(contenido).digest('hex');
@@ -73,4 +85,4 @@ function verificarIntegridad(contenido, sha256Esperado) {
   const calculado = calcularSha256(contenido);
   return { integro: calculado === sha256Esperado.toLowerCase(), calculado, esperado: sha256Esperado.toLowerCase() };
 }
-module.exports = { ESTADOS_EVIDENCIA, ESTADOS_VALIDACION, validarEstructuraEvidencia, calcularSha256, verificarIntegridad, evaluarUsoEvidencia };
+module.exports = { ESTADOS_EVIDENCIA, ESTADOS_VALIDACION, validarEstructuraEvidencia, validarRegistroEvidencias, calcularSha256, verificarIntegridad, evaluarUsoEvidencia };
