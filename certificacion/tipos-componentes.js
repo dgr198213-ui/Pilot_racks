@@ -33,6 +33,8 @@ const TIPOS_COMPONENTES = Object.freeze([
   { id: 'rodapie', nombre: 'Rodapié', familia: 'seguridad' },
   { id: 'retenedor', nombre: 'Retenedor / seguro', familia: 'seguridad' },
   { id: 'mensula', nombre: 'Ménsula / brazo de carga', familia: 'soportes' },
+  { id: 'fijacion', nombre: 'Fijación / tornillería', familia: 'conexiones' },
+  { id: 'proteccion', nombre: 'Protección / defensa', familia: 'protecciones' },
   { id: 'bandeja', nombre: 'Bandeja / estante', familia: 'superficies' },
   { id: 'panel', nombre: 'Panel / cerramiento', familia: 'cerramientos' },
   { id: 'carro', nombre: 'Carro / elemento móvil', familia: 'movimiento' },
@@ -49,6 +51,7 @@ const TIPOS_COMPONENTES = Object.freeze([
   { id: 'cubierta', nombre: 'Cubierta / remate', familia: 'cerramientos' },
   { id: 'ventilacion', nombre: 'Ventilación', familia: 'control' },
   { id: 'drenaje', nombre: 'Retención / drenaje', familia: 'seguridad' },
+  { id: 'ventilacion', nombre: 'Ventilación', familia: 'control' },
   { id: 'otro', nombre: 'Otro elemento', familia: 'otros' }
 ]);
 
