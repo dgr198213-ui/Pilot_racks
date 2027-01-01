@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { generarPlanosEstanteria } from '../certificacion/planos-estanteria.mjs';
+import { generarPlanosEstanteria, generarPlanoGeneralInstalacion } from '../certificacion/planos-estanteria.mjs';
 
 const rack = {
   id: 'R-01',
@@ -30,4 +30,22 @@ assert.throws(() => generarPlanosEstanteria({ ...rack, vanos: [{ id: 'V-1', anch
 const escapado = generarPlanosEstanteria({ ...rack, nombre: '<script>alert(1)</script>' });
 assert.equal(escapado[0].svg.includes('<script>'), false);
 
-console.log('Planos de estantería: pruebas correctas');
+
+const implantacion = [
+  { id:'M-1', identificador:'R-01', nombre:'Alineación A', profundidadMm:1100, alturaMm:6000,
+    posicionXMm:1000, posicionYMm:2000, orientacionGrados:0, naveAnchoMm:30000, naveLongitudMm:50000,
+    vanos:[{id:'V-01',anchuraMm:5400,niveles:[]}] },
+  { id:'M-2', identificador:'R-02', nombre:'Alineación B', profundidadMm:1100, alturaMm:6000,
+    posicionXMm:8000, posicionYMm:2000, orientacionGrados:90, naveAnchoMm:30000, naveLongitudMm:50000,
+    vanos:[{id:'V-01',anchuraMm:5400,niveles:[]}] }
+];
+const plantaGeneral = generarPlanoGeneralInstalacion(implantacion);
+assert.equal(plantaGeneral.vista,'PLANTA_GENERAL');
+assert.equal(plantaGeneral.dimensiones.numeroEstanterias,2);
+assert.match(plantaGeneral.svg,/R-01/);
+assert.match(plantaGeneral.svg,/R-02/);
+assert.throws(() => generarPlanoGeneralInstalacion([]),/al menos una estantería/);
+assert.throws(() => generarPlanoGeneralInstalacion([{...implantacion[0],posicionXMm:40000}]),/fuera de los límites/);
+assert.throws(() => generarPlanoGeneralInstalacion([{...implantacion[0],orientacionGrados:45}]),/orientación/);
+
+console.log('Planos de estantería y planta general: pruebas correctas');
