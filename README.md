@@ -128,11 +128,11 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 ## 4. Estado real del repositorio
 
 - Repositorio: `dgr198213-ui/Pilot_racks`.
-- Rama de trabajo: `main`.
+- Rama principal: `main` (sin incorporar todavía los cambios de esta entrega). Rama de trabajo: `feature/criterio-profesional-datos-tecnicos`.
 - Visibilidad comprobada: pública. No cambiarla sin autorización expresa.
-- Versión declarada en `package.json`: `0.8.0` (rama de trabajo; verificar merge y despliegue por separado).
+- Versión declarada en `package.json`: `0.9.0` en la rama de trabajo. PR #1 permanece abierta; no se ha fusionado ni desplegado.
 - Entorno: Node.js 18 o superior; no hay dependencias externas declaradas.
-- Existe una primera interfaz web estática en la raíz (`index.html`, `app/`) con almacenamiento local IndexedDB, espacios, proyectos, documentos y copia JSON. El despliegue GitHub Pages debe comprobarse por separado.
+- La interfaz web estática (`index.html`, `app/`) utiliza IndexedDB local para espacios, proyectos, documentos, croquis, componentes, métodos y datos técnicos; incluye copias JSON. El despliegue GitHub Pages debe comprobarse por separado.
 - GitHub Actions está configurado; los resultados de cada ejecución deben comprobarse en la página de Actions.
 - La ejecución remota de CI debe citarse por commit y resultado; no confundir un run anterior con el estado del último commit.
 
@@ -142,7 +142,7 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - `certificacion/evidencias.js`: estructura, validación de metadatos, política de uso por vigencia/fabricante/referencia y comprobación SHA-256.
 - `certificacion/componentes.js`: bloqueo de inventarios vacíos o incompletos.
 - `evidencias/registro.json`: plantilla de registro vacía, sin datos de fabricante inventados.
-- `certificacion/estructuras.js`: función experimental `comprobarVigaBiapoyadaUDL` para viga biapoyada con carga uniformemente distribuida; ahora exige evidencia aprobada, vigente, coincidente y con SHA-256 verificado.
+- `certificacion/estructuras.js`: función experimental `comprobarVigaBiapoyadaUDL` para viga biapoyada con carga uniformemente distribuida; admite resistencia aportada como dato técnico, sin exigir fabricante ni documento. Las discrepancias de fuente producen advertencias; `NO_UTILIZAR` excluye el dato.
 - `certificacion/cli.js`: valida el registro y resuelve evidencias únicamente por `evidencia_id`; bloquea el uso mientras no exista acceso al contenido documental para verificar SHA-256.
 - `escenarios/demo.json`: escenario de demostración.
 - `test/run.js`: pruebas del núcleo mecánico, agregación de estados, inventario y política de evidencias.
@@ -157,13 +157,13 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 
 ### Límite del cálculo existente
 
-El módulo de viga calcula `Mmax = q·L²/8`, `R = q·L/2` y la utilización frente a una resistencia aportada. Ya no acepta `evidencia_validada: true` como atajo: requiere el registro de evidencia, fabricante/referencia, fecha y bytes/contenido documental para verificar SHA-256. Si falta evidencia, no coincide, está fuera de vigencia, no está aprobada o el hash no coincide, devuelve `SIN_EVIDENCIA`. Si la utilización supera 1 devuelve `NO_CONFORME` para el modelo introducido. Si no supera 1 devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, nunca `CONFORME`, y mantiene `vinculante=false`.
+El módulo de viga calcula `Mmax = q·L²/8`, `R = q·L/2` y la utilización frente a una resistencia aportada. La entrada `datoTecnico` permite utilizar un valor elegido por el ingeniero sin exigir fabricante ni documento local. Si la decisión profesional es `NO_UTILIZAR`, el dato se excluye; la ausencia de documento, una fuente antigua/no verificada o una discrepancia de huella se comunican como advertencias. Las entradas matemáticas indispensables y las unidades reconocidas sí se validan. Si la utilización supera 1 devuelve `NO_CONFORME` para el modelo introducido. Si no supera 1 devuelve `REQUIERE_JUSTIFICACION_INGENIERO`, nunca `CONFORME`, y mantiene `vinculante=false`.
 
-Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre flecha, pandeo lateral, estabilidad global, uniones, interacción de esfuerzos, imperfecciones, combinaciones, factores parciales, placas base, anclajes o suelo. La resistencia es un dato de entrada cuya evidencia debe validarse mediante la futura capa documental.
+Este módulo no implementa una verificación completa de UNE-EN 15512 ni cubre flecha, pandeo lateral, estabilidad global, uniones, interacción de esfuerzos, imperfecciones, combinaciones, factores parciales, placas base, anclajes o suelo. El resultado es experimental y no vinculante; la responsabilidad de seleccionar y justificar los datos corresponde al ingeniero.
 
 ### Pruebas y CI
 
-Comandos: `npm test` y `npm run verify`. La suite cubre estados, núcleo mecánico, inventario obligatorio, estructura/IDs de registro, vigencia, coincidencia de fabricante/referencia y hash documental (30 aserciones). El workflow `.github/workflows/tests.yml` ejecuta ambos comandos en GitHub Actions. El resultado debe verificarse para el último commit; no asumir que un run anterior cubre cambios posteriores.
+Comandos: `npm test` y `npm run verify`. La suite incluye pruebas del núcleo mecánico, contratos de datos técnicos, formatos/metadatos/asociaciones de croquis y verificaciones de demo. El workflow `.github/workflows/tests.yml` comprueba sintaxis de módulos, ejecuta las pruebas y verifica la demo. Última CI confirmada: run `53188280394` para el commit `cbe03a27acc579bed304eebb9a7e4a27a63c95cb`; los commits posteriores de documentación/estilos deben distinguirse de ese commit.
 
 ## 5. Material heredado pendiente de integrar
 
@@ -250,7 +250,7 @@ La función SHA-256 solo compara los bytes que se le entregan con la huella regi
 Al retomar el proyecto:
 
 1. Leer este README, `docs/arquitectura.md` y `docs/registro-de-desarrollo.md`.
-2. Consultar el estado real de `main`, los commits recientes y los archivos relevantes. No confiar solo en resúmenes de conversación.
+2. Consultar el estado real de `main` y de la rama de trabajo, los commits recientes y los archivos relevantes. No confiar solo en resúmenes de conversación.
 3. Identificar qué está implementado, qué está probado y qué es únicamente una propuesta.
 4. Elegir el siguiente incremento pequeño de la hoja de ruta; no abrir módulos paralelos sin necesidad.
 5. Escribir o ampliar pruebas antes de considerar terminado el cambio.
@@ -274,7 +274,7 @@ Un cambio solo se considera terminado cuando:
 
 ## 10. Próximo paso recomendado
 
-El siguiente incremento debe conectar los identificadores de documentos locales con el registro de evidencias del motor y exigir verificación SHA-256 del binario real. Después implementar flujo de revisión/validación humana local con historial de versiones y auditoría; solo más adelante diseñar un lenguaje declarativo limitado para reglas de cálculo, con parser, unidades y pruebas, sin ejecutar código arbitrario. No incorporar backend de datos, autenticación central ni almacenamiento remoto.
+Siguiente incremento recomendado: integrar los croquis y sus referencias con los componentes, comprobaciones y expedientes/informes, manteniendo el original intacto y las anotaciones separadas. Después desarrollar de forma incremental la caracterización de materiales, soldaduras/uniones, estabilidad, anclajes y suelo, con métodos, fuentes y límites explícitos. No incorporar backend de datos, autenticación central ni almacenamiento remoto.
 
 ---
 
