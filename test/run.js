@@ -8,6 +8,8 @@ const { comprobarComponentesObligatorios } = require('../certificacion/component
 const { ESTADOS_EVIDENCIA, ESTADOS_VALIDACION, validarEstructuraEvidencia, validarRegistroEvidencias, calcularSha256, verificarIntegridad, evaluarUsoEvidencia } = require('../certificacion/evidencias');
 const { validarEspacioLocal, validarProyectoLocal, validarDocumentoLocal, validarCopiaLocal } = require('../certificacion/contratos-locales');
 const { TIPOS_COMPONENTES, listarTiposComponentes, validarComponenteInstalacion } = require('../certificacion/tipos-componentes');
+const { ESTADOS_METODO, validarMetodo } = require('../certificacion/metodos');
+const { validarComponenteProyecto } = require('../certificacion/componentes-proyecto');
 
 assert.equal(ESTADOS.CONFORME, 'CONFORME');
 assert.equal(agregarEstado([]), ESTADOS.SIN_EVIDENCIA);
@@ -85,4 +87,12 @@ assert.equal(listarTiposComponentes().some(tipo => tipo.id === 'larguero'), true
 assert.equal(validarComponenteInstalacion({ id: 'CMP-001', tipo: 'larguero', fabricante: 'Fabricante aportado por usuario', referencia: 'REF-001' }), true);
 assert.throws(() => validarComponenteInstalacion({ id: 'CMP-002', tipo: 'larguero_inventado' }), /no reconocido/);
 
-console.log('OK: estados, núcleo mecánico, inventario, evidencias, contratos locales y taxonomía (41 comprobaciones).');
+const metodoLocal = { id: 'MET-001', espacioId: 'ESP-001', proyectoId: 'PRO-001', nombre: 'Método de prueba', version: '1.0', estado: ESTADOS_METODO.PENDIENTE_VALIDACION, ejecutable: false, documentoId: null };
+assert.equal(validarMetodo(metodoLocal), true);
+assert.throws(() => validarMetodo({ ...metodoLocal, ejecutable: true }), /no pueden ejecutar/);
+assert.throws(() => validarMetodo({ ...metodoLocal, estado: 'APROBADO_AUTOMATICAMENTE' }), /estado de método/);
+const componenteProyecto = { id: 'CMP-PR-001', espacioId: 'ESP-001', proyectoId: 'PRO-001', tipo: 'larguero', nombre: 'Elemento de prueba', estadoIdentificacion: 'PENDIENTE_REVISION' };
+assert.equal(validarComponenteProyecto(componenteProyecto), true);
+assert.throws(() => validarComponenteProyecto({ ...componenteProyecto, estadoIdentificacion: 'CONFORME' }), /estado de identificación/);
+
+console.log('OK: estados, núcleo mecánico, inventario, evidencias, contratos locales, taxonomía, métodos y componentes (47 comprobaciones).');
