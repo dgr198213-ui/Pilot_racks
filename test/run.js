@@ -64,5 +64,6 @@ assert.equal(verificarIntegridad('contenido alterado', hash).integro, false);
 assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20', 'contenido alterado').utilizable, false);
 assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', referencia: 'REF-001' }, '2026-12-20').utilizable, false);
 assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x'], componentes: [{ id: 'x' }, { id: 'x' }] }), /duplicado/);
+assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x', ' x '], componentes: [] }), /requeridos duplicados/);
 
-console.log('OK: estados, núcleo mecánico, inventario y evidencias (29 comprobaciones).');
+console.log('OK: estados, núcleo mecánico, inventario y evidencias (30 comprobaciones).');
