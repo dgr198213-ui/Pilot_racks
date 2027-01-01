@@ -24,11 +24,12 @@ assert.throws(() => validarDatoTecnico({ ...base, fabricante: 'Fabricante distin
 assert.throws(() => validarDatoTecnico({ ...base, referencia: 'REF-OTRA' }, contexto), /referencia no coincide/);
 assert.throws(() => validarDatoTecnico({ ...base, valor: Infinity }, contexto), /valor/);
 
-const aprobado = { ...base, estado: ESTADOS_DATO_TECNICO.APROBADO, validacion: { estado: 'APROBADA', responsable: 'Revisor de prueba', fecha: '2027-01-01' } };
+const aprobado = { ...base, estado: ESTADOS_DATO_TECNICO.APROBADO, validacion: { estado: 'APROBADA', responsable: 'Revisor de prueba', fecha: '2027-01-01', hashComprobado: documento.sha256 } };
 assert.equal(validarDatoTecnico(aprobado, contexto), true);
 assert.equal(evaluarUsoDatoTecnico(aprobado, { ...contexto, fabricante: base.fabricante, referencia: base.referencia }).utilizable, true);
 assert.equal(evaluarUsoDatoTecnico(aprobado, { ...contexto, fabricante: 'Otro', referencia: base.referencia }).utilizable, false);
 assert.equal(evaluarUsoDatoTecnico(aprobado, { ...contexto, fabricante: base.fabricante, referencia: 'OTRA' }).utilizable, false);
 assert.equal(evaluarUsoDatoTecnico(aprobado, { ...contexto, fabricante: base.fabricante, referencia: base.referencia, documento: { ...documento, sha256: 'b'.repeat(64) } }).utilizable, false);
 assert.throws(() => validarDatoTecnico({ ...aprobado, validacion: null }, contexto), /validación registrada/);
+assert.throws(() => validarDatoTecnico({ ...aprobado, validacion: { ...aprobado.validacion, hashComprobado: 'b'.repeat(64) } }, contexto), /huella SHA-256/);
 console.log('OK: datos técnicos, trazabilidad, estados, unidades, ámbito y bloqueos (15 comprobaciones).');
