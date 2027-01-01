@@ -176,3 +176,17 @@ Rama: `feat/validacion-integral-planos-certificado`.
 - No se ha ejecutado la suite ni se ha confirmado CI para esta rama. El entorno de ejecución no pudo clonar GitHub por falta de resolución DNS; no declarar pruebas superadas.
 - No se ha hecho merge ni despliegue.
 
+
+
+## 11. Integración funcional realizada en rama de desarrollo (2027-01-01)
+
+- La interfaz incorpora un panel central de expediente único para guardar geometría por estantería, generar las vistas SVG de planta/alzado/perfil, registrar las seis validaciones y consultar su estado conjunto.
+- La geometría y las validaciones se guardan en IndexedDB local. Se añade migración no destructiva de base de datos a versión 7 y se incluyen los nuevos registros en la copia local exportable (formato 9).
+- Se guarda por proyecto la fecha de instalación, fecha de evaluación y condición nueva/usada. La regla de IT se limita a exigir el informe externo cuando corresponde; no se ejecuta ni planifica inspección.
+- Cada validación permite asociar documentos del proyecto o biblioteca compartida, registrar alcance, criterio, resultado, limitaciones y responsable. Se conservan revisiones anteriores; para el estado agregado se utiliza el último registro por tipo.
+- Se añade un generador de informe técnico consolidado que reúne las seis validaciones, documentación, componentes, planos y una propuesta de certificado conjunto. Si falta una validación o hay un bloqueo, el documento declara que no procede certificado favorable.
+- La interfaz ya no carga el módulo de hallazgos/inspecciones. Los registros históricos existentes no se borran, pero no se incorporan al certificado ni se ofrecen como función operativa.
+- La plantilla operativa de informe de inspección experta se ha retirado. El informe IT queda como documento externo de entrada.
+- Se actualizan las pruebas de expediente e informe y el workflow CI comprueba sintaxis de los nuevos módulos.
+- **Límites pendientes:** el generador de planos actual es esquemático y no representa aún secciones reales, arriostramientos, uniones, placas base, anclajes, protecciones ni componentes específicos de cada familia de rack. No es todavía un plano de fabricación/obra completo. Falta integrar los cálculos estructurales completos, requisitos normativos por tipo de sistema, metadatos de cliente/emplazamiento, anexos y revisión de suficiencia documental.
+- **Verificación pendiente:** las pruebas todavía no se han ejecutado en GitHub Actions. Se abrirá PR en borrador para ejecutar CI; no se hará merge ni despliegue.
