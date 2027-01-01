@@ -1,0 +1,11 @@
+{
+  "nombre": "Escenario demostrativo no certificable",
+  "nota": "Datos ficticios para probar el núcleo mecánico; no representan una instalación real.",
+  "viga": {
+    "luz_mm": 2700,
+    "carga_lineal_N_mm": 12,
+    "resistencia_momento_Nmm": 12000000,
+    "evidencia_id": "EV-DEMO-001",
+    "evidencia_validada": false
+  }
+}
