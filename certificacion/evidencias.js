@@ -45,10 +45,17 @@ function calcularSha256(contenido) {
   if (!Buffer.isBuffer(contenido) && typeof contenido !== 'string') throw new TypeError('contenido debe ser Buffer o string');
   return crypto.createHash('sha256').update(contenido).digest('hex');
 }
-function evaluarUsoEvidencia(e, contexto, fechaEvaluacion) {
+function evaluarUsoEvidencia(e, contexto, fechaEvaluacion, contenidoDocumento) {
   const bloqueos = [];
   try { validarEstructuraEvidencia(e); } catch (error) { return { utilizable: false, bloqueos: [error.message] }; }
   if (!contexto || typeof contexto !== 'object') return { utilizable: false, bloqueos: ['Falta contexto de fabricante y referencia'] };
+  if (contenidoDocumento === undefined || contenidoDocumento === null) bloqueos.push('No se ha comprobado el contenido documental contra SHA-256');
+  else {
+    try {
+      const integridad = verificarIntegridad(contenidoDocumento, e.documento.sha256);
+      if (!integridad.integro) bloqueos.push('La huella SHA-256 no coincide con el contenido documental');
+    } catch (error) { bloqueos.push(`No se pudo verificar SHA-256: ${error.message}`); }
+  }
   if (e.estado !== ESTADOS_EVIDENCIA.VIGENTE_VALIDADA) bloqueos.push('La evidencia no está en estado VIGENTE_VALIDADA');
   if (e.validacion.estado !== ESTADOS_VALIDACION.APROBADA) bloqueos.push('La validación humana no está aprobada');
   if (e.fabricante !== contexto.fabricante) bloqueos.push('El fabricante de la evidencia no coincide exactamente');
