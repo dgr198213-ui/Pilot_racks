@@ -1,5 +1,6 @@
 import { iniciarAlmacenLocal } from './local/almacen-local.js';
 import { validarDatoTecnico } from '../certificacion/datos-tecnicos.mjs';
+import { validarCroquis } from '../certificacion/croquis.mjs';
 
 const $ = selector => document.querySelector(selector);
 const estado = $('#estado');
@@ -9,6 +10,8 @@ const listaDocumentos = $('#documentos');
 const listaComponentes = $('#componentes');
 const listaMetodos = $('#metodos');
 const listaDatos = $('#datosTecnicos');
+const listaCroquis = $('#croquis');
+let croquisUrls = [];
 let almacen;
 let espacioActivo = null;
 
@@ -53,7 +56,9 @@ async function refrescar() {
 async function refrescarContenido() {
   if (!espacioActivo) return;
   const [proyectos, documentos, componentes, metodos, datosTecnicos] = await Promise.all([almacen.listarProyectos(espacioActivo), almacen.listarDocumentos(espacioActivo), almacen.listarComponentes(espacioActivo), almacen.listarMetodos(espacioActivo), almacen.listarDatosTecnicos(espacioActivo)]);
-  for (const selector of ['#proyectoComponente', '#proyectoMetodo', '#proyectoDato']) {
+  const documentosTecnicos = documentos.filter(doc => doc.categoria !== 'CROQUIS');
+  const croquis = documentos.filter(doc => doc.categoria === 'CROQUIS');
+  for (const selector of ['#proyectoComponente', '#proyectoMetodo', '#proyectoDato', '#proyectoCroquis']) {
     const select = $(selector); const anterior = select.value; select.replaceChildren();
     for (const proyecto of proyectos) { const option = document.createElement('option'); option.value = proyecto.id; option.textContent = proyecto.nombre; select.append(option); }
     if (proyectos.some(p => p.id === anterior)) select.value = anterior;
@@ -61,9 +66,17 @@ async function refrescarContenido() {
   for (const selector of ['#documentoComponente', '#documentoMetodo', '#documentoDato']) {
     const select = $(selector); const anterior = select.value; select.replaceChildren();
     const vacio = document.createElement('option'); vacio.value = ''; vacio.textContent = 'Sin documento asociado'; select.append(vacio);
-    for (const doc of documentos) { const option = document.createElement('option'); option.value = doc.id; option.textContent = doc.nombre + ' · ' + doc.estadoValidacion; select.append(option); }
-    if (documentos.some(d => d.id === anterior)) select.value = anterior;
+    for (const doc of documentosTecnicos) { const option = document.createElement('option'); option.value = doc.id; option.textContent = doc.nombre + ' · ' + doc.estadoValidacion; select.append(option); }
+    if (documentosTecnicos.some(d => d.id === anterior)) select.value = anterior;
   }
+  const selectorComponenteCroquis = $('#componenteCroquis');
+  const componenteAnterior = selectorComponenteCroquis.value;
+  selectorComponenteCroquis.replaceChildren();
+  const sinComponente = document.createElement('option'); sinComponente.value = ''; sinComponente.textContent = 'Croquis general del proyecto'; selectorComponenteCroquis.append(sinComponente);
+  for (const componente of componentes.filter(item => item.proyectoId === $('#proyectoCroquis').value)) {
+    const option = document.createElement('option'); option.value = componente.id; option.textContent = componente.nombre; selectorComponenteCroquis.append(option);
+  }
+  if (componentes.some(item => item.id === componenteAnterior && item.proyectoId === $('#proyectoCroquis').value)) selectorComponenteCroquis.value = componenteAnterior;
   listaComponentes.innerHTML = componentes.length ? componentes.map(c => `<article class="item"><strong>${escapar(c.nombre)}</strong><span>${escapar(c.tipo)} · ${escapar(c.estadoIdentificacion)}</span><small>${escapar(c.fabricante || 'Fabricante no indicado')} / ${escapar(c.referencia || 'Referencia no indicada')}</small><small>Proyecto: ${escapar(proyectos.find(p => p.id === c.proyectoId)?.nombre || 'No encontrado')} · Ubicación: ${escapar(c.ubicacion || 'No indicada')}</small><small>Documento: ${escapar(documentos.find(d => d.id === c.documentoId)?.nombre || 'No asociado')}</small></article>`).join('') : '<p class="vacio">Todavía no hay componentes registrados.</p>';
   listaMetodos.innerHTML = metodos.length ? metodos.map(m => `<article class="item"><strong>${escapar(m.nombre)}</strong><span>${escapar(m.disciplina)} · v${escapar(m.version)} · ${escapar(m.estado)}</span><small>Proyecto: ${escapar(proyectos.find(p => p.id === m.proyectoId)?.nombre || 'No encontrado')}</small><small>Documento: ${escapar(documentos.find(d => d.id === m.documentoId)?.nombre || 'No asociado')}</small><small>${escapar(m.objetivo || 'Sin objetivo descrito')}</small><small>Este método es descriptivo y no ejecutable.</small></article>`).join('') : '<p class="vacio">Todavía no hay métodos registrados.</p>';
   listaDatos.innerHTML = datosTecnicos.length ? datosTecnicos.slice().sort((a,b) => a.creado.localeCompare(b.creado)).map(d => {
@@ -75,7 +88,23 @@ async function refrescarContenido() {
     return '<article class="item"><strong>' + escapar(d.nombreDato) + ' · ' + escapar(d.valor) + ' ' + escapar(d.unidad) + '</strong><span>Rev. dato ' + escapar(d.revision || 1) + ' · Fuente: ' + escapar(d.estadoFuente || 'NO_VERIFICADO') + ' · Decisión: ' + escapar(decision) + '</span><small>' + escapar(d.fabricante || 'Sin fabricante') + ' / ' + escapar(d.referencia || 'Sin referencia') + ' · Documento: ' + escapar(doc?.nombre || (d.documentoId ? 'No encontrado' : 'No asociado')) + (d.revisionDocumento ? ' (' + escapar(d.revisionDocumento) + ')' : '') + '</small><small>Origen: ' + escapar(ubicacion || 'Sin localizador') + ' · ' + escapar(d.origen || 'No indicado') + '</small><small>Condiciones: ' + escapar(d.condiciones || 'No indicadas') + '</small>' + (justificacion ? '<small>Justificación profesional: ' + escapar(justificacion) + '</small>' : '') + (d.hashDocumento ? '<small>SHA-256 de la fuente: <code>' + escapar(d.hashDocumento) + '</code></small>' : '') + hashAviso + '</article>';
   }).join('') : '<p class="vacio">Todavía no hay datos técnicos registrados.</p>';
   listaProyectos.innerHTML = proyectos.length ? proyectos.map(p => `<article class="item"><strong>${escapar(p.nombre)}</strong><span>${escapar(p.sistema)} · ${escapar(p.estado)}</span><small>Cliente: ${escapar(p.cliente || 'No indicado')}</small></article>`).join('') : '<p class="vacio">Todavía no hay proyectos.</p>';
-  listaDocumentos.innerHTML = documentos.length ? documentos.map(d => `<article class="item"><strong>${escapar(d.nombre)}</strong><span>${escapar(d.categoria)} · ${bytes(d.tamanoBytes)} · ${escapar(d.estadoValidacion)}</span><small>${escapar(d.fabricante || 'Fabricante no indicado')} / ${escapar(d.referencia || 'Referencia no indicada')}</small><small>SHA-256: <code>${escapar(d.sha256)}</code></small><button class="secundario" data-descargar="${escapar(d.id)}">Descargar original</button></article>`).join('') : '<p class="vacio">Todavía no hay documentos.</p>';
+  listaDocumentos.innerHTML = documentosTecnicos.length ? documentosTecnicos.map(d => `<article class="item"><strong>${escapar(d.nombre)}</strong><span>${escapar(d.categoria)} · ${bytes(d.tamanoBytes)} · ${escapar(d.estadoValidacion)}</span><small>${escapar(d.fabricante || 'Fabricante no indicado')} / ${escapar(d.referencia || 'Referencia no indicada')}</small><small>SHA-256: <code>${escapar(d.sha256)}</code></small><button class="secundario" data-descargar="${escapar(d.id)}">Descargar original</button></article>`).join('') : '<p class="vacio">Todavía no hay documentos técnicos incorporados.</p>';
+  croquisUrls.forEach(url => URL.revokeObjectURL(url));
+  croquisUrls = [];
+  const tarjetasCroquis = await Promise.all(croquis.map(async item => {
+    let miniatura = '';
+    if (['JPG', 'JPEG', 'PNG', 'WEBP'].includes(item.tipoAdjunto)) {
+      const original = await almacen.descargarDocumento(item.id);
+      const url = URL.createObjectURL(original.blob);
+      croquisUrls.push(url);
+      miniatura = `<img class="miniatura-croquis" src="${url}" alt="Vista previa de ${escapar(item.titulo)}" loading="lazy">`;
+    }
+    const proyecto = proyectos.find(p => p.id === item.proyectoId);
+    const componente = componentes.find(c => c.id === item.componenteId);
+    const etiquetas = Array.isArray(item.etiquetas) ? item.etiquetas.join(', ') : '';
+    return `<article class="item">${miniatura}<strong>${escapar(item.titulo)}</strong><span>${escapar(item.tipoAdjunto)} · ${bytes(item.tamanoBytes)} · ${escapar(item.estadoValidacion)}</span><small>Proyecto: ${escapar(proyecto?.nombre || 'No encontrado')} · Elemento: ${escapar(componente?.nombre || 'General')}</small><small>Archivo original: ${escapar(item.nombre)} · Identificador: ${escapar(item.identificadorCroquis || 'No indicado')} · Revisión: ${escapar(item.revision || 'No indicada')}</small><small>Autor/procedencia: ${escapar(item.autor || 'No indicado')} · ${escapar(item.procedencia || 'No indicada')}</small><small>Referencias: ${escapar(item.referencias || 'No indicadas')}</small><small>Observaciones: ${escapar(item.observaciones || 'Sin observaciones')}</small><small>Etiquetas: ${escapar(etiquetas || 'Sin etiquetas')}</small><small>SHA-256: <code>${escapar(item.sha256)}</code></small><button class="secundario" data-descargar="${escapar(item.id)}">Descargar original sin modificar</button></article>`;
+  }));
+  listaCroquis.innerHTML = tarjetasCroquis.length ? tarjetasCroquis.join('') : '<p class="vacio">Todavía no hay croquis ni evidencias gráficas.</p>';
 }
 
 $('#formEspacio').addEventListener('submit', async event => {
@@ -139,6 +168,25 @@ $('#formDatoTecnico').addEventListener('submit', async event => {
   } catch (error) { mensaje(error.message, 'error'); }
 });
 
+$('#proyectoCroquis').addEventListener('change', () => refrescarContenido());
+
+$('#formCroquis').addEventListener('submit', async event => {
+  event.preventDefault();
+  const file = $('#archivoCroquis').files[0];
+  if (!file) return mensaje('Selecciona una fotografía, imagen o PDF del croquis.', 'error');
+  try {
+    await almacen.guardarCroquis(espacioActivo, $('#proyectoCroquis').value, file, {
+      titulo: $('#tituloCroquis').value, componenteId: $('#componenteCroquis').value,
+      identificador: $('#identificadorCroquis').value, revision: $('#revisionCroquis').value,
+      autor: $('#autorCroquis').value, procedencia: $('#procedenciaCroquis').value,
+      referencias: $('#referenciasCroquis').value, observaciones: $('#observacionesCroquis').value,
+      etiquetas: $('#etiquetasCroquis').value
+    });
+    $('#formCroquis').reset(); await refrescarContenido();
+    mensaje('Croquis incorporado localmente. El original se conserva sin modificaciones.', 'ok');
+  } catch (error) { mensaje(error.message, 'error'); }
+});
+
 $('#formDocumento').addEventListener('submit', async event => {
   event.preventDefault();
   const file = $('#archivo').files[0];
@@ -151,7 +199,7 @@ $('#formDocumento').addEventListener('submit', async event => {
   } catch (error) { mensaje(error.message, 'error'); }
 });
 
-listaDocumentos.addEventListener('click', async event => {
+async function gestionarDescarga(event) {
   const button = event.target.closest('[data-descargar]');
   if (!button) return;
   try {
@@ -159,9 +207,11 @@ listaDocumentos.addEventListener('click', async event => {
     const url = URL.createObjectURL(doc.blob);
     const link = document.createElement('a');
     link.href = url; link.download = doc.nombre; link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   } catch (error) { mensaje(error.message, 'error'); }
-});
+}
+listaDocumentos.addEventListener('click', gestionarDescarga);
+listaCroquis.addEventListener('click', gestionarDescarga);
 
 $('#exportar').addEventListener('click', async () => {
   try {
@@ -180,7 +230,7 @@ $('#importar').addEventListener('change', async event => {
   if (!file) return;
   try {
     const copia = JSON.parse(await file.text());
-    if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || ![1, 2, 3, 4].includes(copia.versionFormato) || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
+    if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || ![1, 2, 3, 4, 5].includes(copia.versionFormato) || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
     copia.metodos ||= []; copia.componentes ||= []; copia.datosTecnicos ||= [];
     if (![copia.proyectos, copia.documentos, copia.auditoria, copia.metodos, copia.componentes, copia.datosTecnicos].every(lista => Array.isArray(lista) && lista.every(item => item.espacioId === copia.espacio.id))) throw new Error('La copia contiene registros asociados a otro espacio.');
     const idsProyectos = new Set(copia.proyectos.map(item => item.id));
@@ -193,6 +243,12 @@ $('#importar').addEventListener('change', async event => {
     }
     for (const metodo of copia.metodos) if (!metodo.id || !idsProyectos.has(metodo.proyectoId) || !metodo.nombre || metodo.ejecutable !== false || (metodo.documentoId && !idsDocumentos.has(metodo.documentoId))) throw new Error('La copia contiene un método incompleto o referencias inválidas.');
     for (const componente of copia.componentes) if (!componente.id || !idsProyectos.has(componente.proyectoId) || !componente.tipo || !componente.nombre || (componente.documentoId && !idsDocumentos.has(componente.documentoId))) throw new Error('La copia contiene un componente incompleto o referencias inválidas.');
+    const idsComponentes = new Set(copia.componentes.map(item => item.id));
+    for (const croquis of copia.documentos.filter(item => item.categoria === 'CROQUIS')) {
+      validarCroquis(croquis, { espacioId: copia.espacio.id, proyectoIds: idsProyectos, componenteIds: idsComponentes });
+      const componente = croquis.componenteId ? copia.componentes.find(item => item.id === croquis.componenteId) : null;
+      if (componente && componente.proyectoId !== croquis.proyectoId) throw new Error('El croquis y su componente asociado pertenecen a proyectos distintos.');
+    }
     if (copia.proyectos.some(item => item.espacioId !== copia.espacio.id) || copia.documentos.some(item => item.espacioId !== copia.espacio.id) || copia.auditoria.some(item => item.espacioId !== copia.espacio.id)) throw new Error('La copia contiene registros asociados a otro espacio.');
     const documentos = await Promise.all(copia.documentos.map(async doc => {
       const binario = atob(doc.contenidoBase64 || '');
