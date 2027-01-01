@@ -33,7 +33,7 @@ async function iniciarPanelInformeConsolidado() {
       const proyecto = proyectos.find(item => item.id === proyectoId);
       if (!espacio || !proyecto) throw new Error('No se encuentra el espacio o proyecto seleccionado.');
       const contexto = contextos.find(item => item.proyectoId === proyectoId);
-      const contextoIT = contexto ? determinarExigenciaIT(contexto) : null;
+      const contextoIT = contexto ? { ...determinarExigenciaIT(contexto), informeIT: contexto.informeIT } : null;
       const html = renderizarInformeConsolidadoHtml({
         espacio, proyecto, modelos: modelos.filter(item => item.proyectoId === proyectoId),
         validaciones: validaciones.filter(item => item.proyectoId === proyectoId),
