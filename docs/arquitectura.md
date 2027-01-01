@@ -43,7 +43,9 @@ La función mecánica ya no acepta el booleano `evidencia_validada` como autoriz
 
 La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIGENTE_VALIDADA`, la validación humana está `APROBADA`, existe responsable y fecha de aprobación, el fabricante y la referencia coinciden exactamente, la evidencia está vigente en la fecha de evaluación y se aporta el contenido documental para verificar que su SHA-256 coincide con el registro. Si no se aporta contenido o el hash no coincide, el uso queda bloqueado. Una aprobación posterior a la fecha evaluada también bloquea el uso. Los errores estructurales bloquean por defecto.
 
-`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. El módulo no descarga ni almacena documentos; la conexión con almacenamiento documental queda pendiente. El contenido debe aportarse a la función para comprobar la huella antes de permitir su uso. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
+`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. `validarRegistroEvidencias` valida el contenedor y rechaza identificadores duplicados. El módulo no descarga ni almacena documentos; la conexión con almacenamiento documental queda pendiente. El contenido debe aportarse a la función para comprobar la huella antes de permitir su uso. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
+
+**Límite de confianza actual:** el código comprueba los campos de aprobación declarados en el registro, pero todavía no autentica al responsable ni protege el registro frente a modificaciones no autorizadas. Por tanto, la aprobación humana es un metadato comprobado sintácticamente, no un control de identidad/autoridad implantado. No usar este prototipo como flujo real de aprobación hasta incorporar persistencia protegida, autenticación, permisos y auditoría inmutable.
 
 ## Inventario de componentes obligatorios
 
