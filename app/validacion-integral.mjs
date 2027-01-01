@@ -261,7 +261,8 @@ async function cargarDatos() {
       selectorDocs.add(option);
     }
   }
-  const delProyecto = modelos.filter(item => item.proyectoId === proyectoId);\n  mostrarPlanoGeneral(delProyecto);
+  const delProyecto = modelos.filter(item => item.proyectoId === proyectoId);
+  mostrarPlanoGeneral(delProyecto);
   const target = $('#listaPlanos');
   if (target) {
     target.replaceChildren();
