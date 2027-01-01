@@ -94,7 +94,7 @@
           <form id="formDocumento" class="formulario">
             <label>Proyecto asociado (opcional; vacío = biblioteca compartida)<select id="proyectoDocumento"><option value="">Biblioteca compartida</option></select></label>
             <label>Archivo técnico<input id="archivo" type="file" required></label>
-            <label>Tipo de documento<select id="categoria"><option value="CATALOGO">Catálogo</option><option value="FICHA_TECNICA">Ficha técnica</option><option value="TABLA_CALCULO">Tabla de cálculo</option><option value="ENSAYO">Ensayo</option><option value="MANUAL">Manual</option><option value="PLANO">Plano</option><option value="ESPECIFICACION_CONTRACTUAL">Especificaciones contractuales</option><option value="PLANOS_INSTALACION">Planos de instalación</option><option value="PLACAS_CARGA">Placas de características/cargas</option><option value="MANUAL_PROVEEDOR">Manual del proveedor</option><option value="NOMBRAMIENTO_PRSES">Nombramiento PRSES</option><option value="PROCEDIMIENTO_PRSES">Procedimiento PRSES</option><option value="VALIDACION_ESTATICA">Validación estática</option><option value="VALIDACION_MONTAJE">Validación de montaje</option><option value="VALIDACION_DOCUMENTAL">Validación documental</option><option value="INSPECCION_EXPERTO">Inspección por experto</option><option value="OTRO">Otro</option></select></label>
+            <label>Tipo de documento<select id="categoria"><option value="CATALOGO">Catálogo</option><option value="FICHA_TECNICA">Ficha técnica</option><option value="TABLA_CALCULO">Tabla de cálculo</option><option value="ENSAYO">Ensayo</option><option value="MANUAL">Manual</option><option value="PLANO">Plano</option><option value="ESPECIFICACION_CONTRACTUAL">Especificaciones contractuales</option><option value="PLANOS_INSTALACION">Planos de instalación</option><option value="PLACAS_CARGA">Placas de características/cargas</option><option value="MANUAL_PROVEEDOR">Manual del proveedor</option><option value="NOMBRAMIENTO_PRSES">Nombramiento PRSES</option><option value="PROCEDIMIENTO_PRSES">Procedimiento PRSES</option><option value="VALIDACION_ESTATICA">Validación estática</option><option value="VALIDACION_MONTAJE">Validación de montaje</option><option value="VALIDACION_DOCUMENTAL">Validación documental</option><option value="INFORME_IT_EXTERNO">Informe de IT por experto (documento externo)</option><option value="OTRO">Otro</option></select></label>
             <label>Fabricante<input id="fabricante" maxlength="160"></label>
             <label>Referencia exacta<input id="referencia" maxlength="160"></label>
             <button type="submit">Guardar documento en este dispositivo</button>
@@ -107,7 +107,7 @@
         <p>Registra los documentos del expediente y crea borradores estructurados de los siete documentos modelo. El inventario indica si un archivo está incorporado en esta biblioteca local; no declara que sea suficiente, vigente o conforme. La decisión y firma corresponden a la persona competente.</p>
         <h3>Control de documentación del proyecto</h3>
         <div id="checklistExpediente" class="lista"></div>
-        <h3>Registrar un documento de validación o inspección</h3>
+        <h3>Registrar documentación del expediente técnico</h3>
         <form id="formRegistroExpediente" class="formulario">
           <label>Proyecto<select id="proyectoExpediente" required></select></label>
           <label>Plantilla<select id="tipoRegistroExpediente" required>
@@ -117,7 +117,7 @@
             <option value="ACTA_VALIDACION_ESTATICA">Acta de validación estática</option>
             <option value="ACTA_VALIDACION_MONTAJE">Acta de validación de montaje</option>
             <option value="ACTA_VALIDACION_DOCUMENTAL">Acta de validación documental</option>
-            <option value="INFORME_INSPECCION_EXPERTO">Informe de inspección por experto</option>
+            
           </select></label>
           <label>Estado del registro<select id="estadoRegistroExpediente"><option value="BORRADOR">Borrador</option><option value="EN_REVISION">En revisión</option><option value="EMITIDO">Emitido (declarado por el usuario)</option><option value="SUSTITUIDO">Sustituido</option><option value="ANULADO">Anulado</option></select></label>
           <label>Responsable / persona competente<input id="responsableRegistroExpediente" maxlength="180"></label>
@@ -125,7 +125,7 @@
           <div id="camposPlantillaExpediente" class="formulario"></div>
           <button type="submit">Guardar registro en el expediente local</button>
         </form>
-        <h3>Registros de validación e inspección</h3><div id="registrosExpediente" class="lista"></div>
+        <h3>Registros del expediente técnico</h3><div id="registrosExpediente" class="lista"></div>
         <p class="nota">Las plantillas son ayudas de cumplimentación basadas en las referencias normativas indicadas; no reproducen íntegramente las normas ni garantizan por sí solas su cumplimiento. No se genera una firma ni se acredita la cualificación automáticamente.</p>
       </section>
       <section class="panel">
@@ -145,7 +145,7 @@
             <label>Procedencia<input id="procedenciaCroquis" maxlength="200" placeholder="Fotografía de visita, croquis del cliente…"></label>
           </div>
           <label>Referencias, cotas y mediciones (texto)<textarea id="referenciasCroquis" rows="3" maxlength="3000" placeholder="Ej. Eje A–B; luz medida 2.700 mm; altura indicada…"></textarea></label>
-          <label>Observaciones técnicas<textarea id="observacionesCroquis" rows="3" maxlength="3000" placeholder="Describe elementos, daños, hipótesis o aspectos pendientes de comprobar."></textarea></label>
+          <label>Observaciones técnicas<textarea id="observacionesCroquis" rows="3" maxlength="3000" placeholder="Describe elementos, geometría, hipótesis o aspectos pendientes de comprobar."></textarea></label>
           <label>Etiquetas (separadas por comas)<input id="etiquetasCroquis" maxlength="300" placeholder="planta, bastidor, visita"></label>
           <button type="submit">Incorporar croquis al expediente local</button>
         </form>
@@ -195,7 +195,7 @@
   </main>
   <footer><span>Pilot_racks · Aplicación local</span><span>Sin cuentas ni almacenamiento central de proyectos</span></footer>
   <script type="module" src="./app/reportes.mjs"></script>
-  <script type="module" src="./app/hallazgos.mjs"></script>
+  <script type="module" src="./app/validacion-integral.mjs"></script>
   <script type="module" src="./app/app.js"></script>
 </body>
 </html>
