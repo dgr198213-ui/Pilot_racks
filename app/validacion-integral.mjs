@@ -131,7 +131,10 @@ function crearInterfaz() {
       }));
       const rack = await almacen.guardarModeloGeometrico(espacioId, proyectoId, {
         identificador: $('#rackIdentificador').value, nombre: $('#rackNombre').value,
-        profundidadMm: $('#rackProfundidad').value, alturaMm: $('#rackAltura').value, vanos
+        profundidadMm: $('#rackProfundidad').value, alturaMm: $('#rackAltura').value, vanos,
+        posicionXMm: $('#rackX').value, posicionYMm: $('#rackY').value,
+        orientacionGrados: $('#rackOrientacion').value,
+        naveAnchoMm: $('#naveAncho').value, naveLongitudMm: $('#naveLongitud').value
       });
       const planos = generarPlanosEstanteria({
         id: rack.identificador, nombre: rack.nombre, profundidadMm: rack.profundidadMm,
