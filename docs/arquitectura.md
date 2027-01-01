@@ -41,7 +41,7 @@ Un resultado con utilización <= 1 no se eleva a CONFORME: quedan fuera del mode
 
 `certificacion/evidencias.js` define un contrato documental independiente de los valores estructurales. Cada registro requiere identificador, fabricante, referencia exacta, nombre/revisión del documento, SHA-256, estado, validación y periodo de vigencia. El registro inicial `evidencias/registro.json` está vacío deliberadamente: no contiene capacidades ni evidencias ficticias.
 
-La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIGENTE_VALIDADA`, la validación humana está `APROBADA`, existe responsable y fecha de aprobación, el fabricante y la referencia coinciden exactamente y la evidencia está vigente en la fecha de evaluación. Una aprobación posterior a la fecha evaluada bloquea el uso. Los errores estructurales también bloquean por defecto.
+La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIGENTE_VALIDADA`, la validación humana está `APROBADA`, existe responsable y fecha de aprobación, el fabricante y la referencia coinciden exactamente, la evidencia está vigente en la fecha de evaluación y se aporta el contenido documental para verificar que su SHA-256 coincide con el registro. Si no se aporta contenido o el hash no coincide, el uso queda bloqueado. Una aprobación posterior a la fecha evaluada también bloquea el uso. Los errores estructurales bloquean por defecto.
 
 `verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. El módulo no descarga ni almacena documentos; la conexión con almacenamiento documental queda pendiente. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
 
