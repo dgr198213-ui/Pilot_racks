@@ -32,12 +32,13 @@ export function renderizarInformeHtml({ espacio, proyecto, registro, documentos 
       <p>Original: ${escaparInforme(item.nombre)} · Tipo: ${escaparInforme(item.tipoAdjunto || item.tipoMime)}
       · Revisión: ${escaparInforme(item.revision || 'No indicada')}</p>
       <p>Identificador: ${escaparInforme(item.identificadorCroquis || 'No indicado')} · Componente:
-      ${escaparInforme(componentes.find(c => c.id === item.componenteId)?.nombre || 'General del proyecto')}</p>
+      ${escaparInforme(componentesProyecto.find(c => c.id === item.componenteId)?.nombre || 'General del proyecto')}</p>
       <p>Referencias, cotas y mediciones: ${escaparInforme(item.referencias || 'No indicadas')}</p>
       <p>Observaciones: ${escaparInforme(item.observaciones || 'Sin observaciones')}</p>
       <p>SHA-256 del original: <code>${escaparInforme(item.sha256)}</code></p></article>`;
   }).join('');
-  const htmlComponentes = seccionLista('Componentes registrados', componentes, item =>
+  const componentesProyecto = componentes.filter(item => item.proyectoId === proyecto.id);
+  const htmlComponentes = seccionLista('Componentes registrados', componentesProyecto, item =>
     `<article><h3>${escaparInforme(item.nombre)}</h3><p>Tipo: ${escaparInforme(item.tipo)} · Ubicación: ${escaparInforme(item.ubicacion || 'No indicada')}</p>
     <p>Fabricante/referencia: ${escaparInforme(item.fabricante || 'No indicado')} / ${escaparInforme(item.referencia || 'No indicada')}</p>
     <p>Estado de identificación: ${escaparInforme(item.estadoIdentificacion || 'No indicado')}</p></article>`);
