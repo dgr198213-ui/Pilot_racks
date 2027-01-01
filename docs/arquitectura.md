@@ -142,3 +142,18 @@ Cada croquis se asocia obligatoriamente a un proyecto y opcionalmente a un compo
 Los croquis se almacenan en el object store local `documentos` con categoría `CROQUIS`, sin un almacén binario duplicado. Las copias locales pasan a formato 5 e incluyen automáticamente el binario y sus metadatos dentro de `documentos`. La importación sigue aceptando formatos 1 a 4; valida las asociaciones proyecto/componente y comprueba SHA-256 antes de escribir los archivos.
 
 **Límites:** las miniaturas son una vista previa, no una interpretación técnica. La aplicación no reconoce automáticamente elementos, no extrae cotas, no escala imágenes, no modifica PDF y no genera geometría CAD. La identificación de elementos, mediciones, hipótesis y su relación con verificaciones queda bajo el control del ingeniero. SHA-256 acredita únicamente que los bytes comparados coinciden con la huella registrada; no prueba autoría, autenticidad ni validez técnica. Todo permanece en IndexedDB local y no se transmite a un servidor de Pilot_racks.
+
+
+## Expediente técnico y plantillas locales — v1.0.0
+
+`certificacion/expediente.mjs` define siete modelos de documento (certificado de validación para uso, anexo de cualificación, informe de validación, actas estática/montaje/documental e informe de inspección experta), un inventario documental base y criterios de inspección derivados de las referencias contrastadas. Las plantillas son esquemas de captura editables, no texto normativo ni documentos emitidos automáticamente.
+
+La checklist se calcula por proyecto y distingue `ARCHIVO_VINCULADO_AL_PROYECTO`, `ARCHIVO_COMPARTIDO_SIN_VINCULAR` y `NO_LOCALIZADO_EN_BIBLIOTECA`. La presencia de un archivo no demuestra suficiencia, vigencia o conformidad. La lista es contextual, no una lista cerrada de documentos universalmente obligatorios. Los registros pueden asociar varios documentos locales, pero no documentos vinculados a otro proyecto.
+
+Los registros se almacenan en el object store IndexedDB `registrosExpediente`, con índices por espacio, proyecto y tipo. La base migra a versión 4. Las copias locales pasan a formato 6 e incluyen estos registros; la importación conserva compatibilidad con formatos 1–5 y verifica referencias y hashes de binarios. Los archivos de soporte siguen residiendo localmente.
+
+Los criterios de trabajo distinguen validación estática, de montaje, documental y validación global para uso según la situación de la instalación. La inspección experta se programa al menos cada 12 meses; para la validación de uso se contempla equipo usado o nuevo con más de un año. La cobertura de inspección se diferencia entre manual (100%) y automático (mínimo 20% anual, ciclo completo 60 meses). El riesgo ámbar recoge el plazo de cuatro semanas de UNE 58018:2022 y el riesgo rojo exige descarga/aislamiento inmediato. La clasificación de daños no se automatiza: depende de mediciones y límites aplicables.
+
+La referencia detallada y las cautelas se registran en `docs/referencias-normativas-expediente.md`. En particular, los documentos no localizados se describen como no localizados en la biblioteca local, no como inexistentes; la cualificación y acreditación no se presumen; la fecha de próxima inspección es planificación y no se presenta como caducidad universal de un certificado.
+
+**Límite:** la interfaz permite registrar borradores y estados declarados, pero todavía no genera PDF/Word normalizados, no incorpora firma electrónica, no autentica al firmante y no emite validación/certificación vinculante. La revisión de los datos, el juicio profesional y la aprobación corresponden a la persona competente.
