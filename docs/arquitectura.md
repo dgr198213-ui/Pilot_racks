@@ -49,7 +49,7 @@ La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIG
 
 ## Inventario de componentes obligatorios
 
-`certificacion/componentes.js` impide que una lista vacía o incompleta de componentes obligatorios se interprete como instalación conforme. Si todos los identificadores requeridos están presentes, el resultado permanece en `REQUIERE_JUSTIFICACION_INGENIERO`: el inventario completo no demuestra por sí solo la seguridad estructural.
+`certificacion/componentes.js` impide que una lista vacía o incompleta de componentes obligatorios se interprete como instalación conforme. Los identificadores requeridos deben ser textos no vacíos y únicos; los IDs de componentes se normalizan y los duplicados se rechazan. Si todos los identificadores requeridos están presentes, el resultado permanece en `REQUIERE_JUSTIFICACION_INGENIERO`: el inventario completo no demuestra por sí solo la seguridad estructural.
 
 La agregación de estados en `certificacion/estados.js` devuelve `SIN_EVIDENCIA` para una colección vacía y rechaza estados desconocidos.
 
