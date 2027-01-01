@@ -44,7 +44,7 @@ assert.throws(() => validarDatoTecnico({ ...base, hashDocumento: 'no-hash' }, co
 
 const documento = { id: 'DOC-01', espacioId: 'ESP-01', sha256: 'a'.repeat(64), fabricante: 'Fabricante A', referencia: 'REF-A' };
 const vinculado = { ...base, documentoId: 'DOC-01', hashDocumento: documento.sha256, fabricante: 'Taller artesanal', referencia: 'Pieza propia' };
-const advertenciasDocumento = evaluarUsoDatoTecnico(vinculado, { ...contexto, documento, fabricante: 'Fabricante B', referencia: 'REF-B' });
+const advertenciasDocumento = evaluarUsoDatoTecnico(vinculado, { ...contexto, documento: { ...documento, sha256: 'b'.repeat(64) }, fabricante: 'Fabricante B', referencia: 'REF-B' });
 assert.equal(advertenciasDocumento.utilizable, true);
 assert.ok(advertenciasDocumento.advertencias.some(item => item.includes('huella')));
 assert.ok(advertenciasDocumento.advertencias.some(item => item.includes('fabricante')));
