@@ -23,6 +23,7 @@ jobs:
           node --input-type=module --check < certificacion/datos-tecnicos.mjs
           node --input-type=module --check < certificacion/croquis.mjs
           node --input-type=module --check < certificacion/expediente.mjs
+          node --input-type=module --check < app/reportes.js
           node --check sw.js
       - name: Run unit tests
         run: npm test
