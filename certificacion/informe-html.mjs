@@ -19,7 +19,7 @@ function seccionLista(titulo, items, render) {
   return `<section><h2>${escaparInforme(titulo)}</h2>${items.map(render).join('')}</section>`;
 }
 
-export function renderizarInformeHtml({ espacio, proyecto, registro, documentos = [], componentes = [], croquis = [], imagenes = {} }) {
+export function renderizarInformeHtml({ espacio, proyecto, registro, documentos = [], componentes = [], croquis = [], hallazgos = [], imagenes = {} }) {
   if (!espacio || !proyecto || !registro) throw new Error('Faltan datos de espacio, proyecto o registro para generar el informe.');
   const plantilla = PLANTILLAS_EXPEDIENTE.find(item => item.id === registro.tipo);
   if (!plantilla) throw new Error('La plantilla del registro ya no está disponible.');
@@ -41,6 +41,21 @@ export function renderizarInformeHtml({ espacio, proyecto, registro, documentos 
     `<article><h3>${escaparInforme(item.nombre)}</h3><p>Tipo: ${escaparInforme(item.tipo)} · Ubicación: ${escaparInforme(item.ubicacion || 'No indicada')}</p>
     <p>Fabricante/referencia: ${escaparInforme(item.fabricante || 'No indicado')} / ${escaparInforme(item.referencia || 'No indicada')}</p>
     <p>Estado de identificación: ${escaparInforme(item.estadoIdentificacion || 'No indicado')}</p></article>`);
+  const hallazgosProyecto = hallazgos.filter(item => item.proyectoId === proyecto.id);
+  const htmlHallazgos = seccionLista('Hallazgos y acciones', hallazgosProyecto, item => {
+    const componente = componentesProyecto.find(c => c.id === item.componenteId);
+    const nombresCroquis = (item.croquisIds || []).map(id => croquis.find(doc => doc.id === id)?.titulo || croquis.find(doc => doc.id === id)?.nombre || id).join(', ');
+    return `<article><h3>${escaparInforme(item.codigo ? item.codigo + ' · ' : '')}${escaparInforme(item.titulo)}</h3>
+      <p>Clasificación declarada: ${escaparInforme(item.clasificacion)} · Estado: ${escaparInforme(item.estado)} · Fecha: ${escaparInforme(item.fechaDeteccion)}</p>
+      <p>Ubicación: ${escaparInforme(item.ubicacion || 'No indicada')} · Componente: ${escaparInforme(componente?.nombre || 'General del proyecto')}</p>
+      <p>Descripción: ${escaparInforme(item.descripcion)}</p>
+      <p>Croquis relacionados: ${escaparInforme(nombresCroquis || 'Ninguno')}</p>
+      <p>Medidas inmediatas: ${escaparInforme(item.medidasInmediatas || 'No indicadas')}</p>
+      <p>Acción correctora: ${escaparInforme(item.accionCorrectora || 'No indicada')}</p>
+      <p>Responsable: ${escaparInforme(item.responsable || 'No indicado')} · Fecha límite: ${escaparInforme(item.fechaLimite || 'No indicada')}</p>
+      <p>Decisión/justificación profesional: ${escaparInforme(item.decisionProfesional || 'No indicada')} · ${escaparInforme(item.justificacion || 'Sin justificación')}</p>
+      <p>Cierre declarado: ${escaparInforme(item.cierre || 'No cerrado')}</p></article>`;
+  });
   const htmlAdjuntos = seccionLista('Documentación relacionada', adjuntos, item =>
     `<article><h3>${escaparInforme(item.nombre)}</h3><p>Categoría: ${escaparInforme(item.categoria)} · Tipo: ${escaparInforme(item.tipoMime)} · Tamaño: ${Number(item.tamanoBytes || 0)} bytes</p>
     <p>Estado declarado: ${escaparInforme(item.estadoValidacion || 'No indicado')} · Fabricante/referencia: ${escaparInforme(item.fabricante || 'No indicado')} / ${escaparInforme(item.referencia || 'No indicada')}</p>
@@ -75,6 +90,7 @@ export function renderizarInformeHtml({ espacio, proyecto, registro, documentos 
   <section><h2>Contenido del registro</h2><table>${filasDatos(registro.datos)}</table></section>
   ${htmlComponentes}
   ${htmlAdjuntos}
+  ${htmlHallazgos}
   ${croquis.length ? '<section><h2>Croquis y evidencias gráficas</h2>' + htmlCroquis + '</section>' : ''}
   <div class="aviso"><strong>Alcance y responsabilidad:</strong> los datos, estados, hipótesis, conclusiones y declaraciones incluidos proceden del registro local y son responsabilidad de quien los introduce y firma. La presencia de documentos o croquis no acredita su suficiencia, autenticidad ni conformidad. Deben revisarse las fuentes originales, el alcance real, las verificaciones aplicables, las exclusiones y la cualificación de las personas intervinientes. No se ha aplicado firma electrónica ni autenticación de identidad.</div>
   <p class="meta">Para obtener PDF: utiliza la función Imprimir del navegador y selecciona «Guardar como PDF». Comprueba la maquetación y el contenido antes de distribuir.</p>
