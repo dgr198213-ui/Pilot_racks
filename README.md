@@ -190,3 +190,16 @@ Rama: `feat/validacion-integral-planos-certificado`.
 - Se actualizan las pruebas de expediente e informe y el workflow CI comprueba sintaxis de los nuevos módulos.
 - **Límites pendientes:** el generador de planos actual es esquemático y no representa aún secciones reales, arriostramientos, uniones, placas base, anclajes, protecciones ni componentes específicos de cada familia de rack. No es todavía un plano de fabricación/obra completo. Falta integrar los cálculos estructurales completos, requisitos normativos por tipo de sistema, metadatos de cliente/emplazamiento, anexos y revisión de suficiencia documental.
 - **Verificación pendiente:** las pruebas todavía no se han ejecutado en GitHub Actions. Se abrirá PR en borrador para ejecutar CI; no se hará merge ni despliegue.
+
+
+## 12. Planta general de implantación y verificación CI (2027-01-01)
+
+- Se amplía la geometría por estantería con coordenadas X/Y, orientación 0/90/180/270° y dimensiones interiores comunes de nave.
+- Se incorpora `generarPlanoGeneralInstalacion`: genera una planta general SVG con la envolvente de la nave y la posición/orientación de las estanterías. Comprueba límites de nave, coherencia de dimensiones y solapes entre estanterías.
+- El informe consolidado incorpora la planta general además de las tres vistas por estantería.
+- Se actualiza el service worker PWA (shell v11) para precargar los nuevos módulos y dejar de precargar la antigua interfaz de hallazgos.
+- La restauración de copias locales acepta formato 9 y restaura geometrías, validaciones y contexto IT; se valida la integridad de las referencias y de la geometría antes de importar.
+- Se endurecen las reglas: una validación declarada CONFORME requiere alcance, criterios y resultado; una NO_CONFORME requiere resultado; NO_APLICABLE exige justificación. La IT exigible bloquea el estado preparado si no hay documento identificado con fecha/alcance y revisión documental profesional conforme.
+- **CI verificado:** GitHub Actions, ejecución `53206588096`, commit `86da2e28270bd38e828552f78a0eeeff78b81aef`: sintaxis de módulos, `npm test` y `npm run verify` completados correctamente.
+- **Estado del PR:** PR #3 en borrador, abierto y sin merge. `main` no se ha modificado ni desplegado.
+- **Limitaciones no resueltas:** la planta general todavía no representa obstáculos, pasillos, anchuras/holguras, equipos de manutención ni zonas de seguridad exigidas en la especificación de la instalación (UNE-EN 15629:2009 §8.1 y Anexo B(a)). Debe añadirse ese modelo antes de considerar completo el plano general. Las vistas de estantería siguen siendo esquemáticas y no muestran perfiles reales, uniones, arriostramientos, placas base, anclajes, protecciones ni componentes específicos. Tampoco se han implementado los cálculos estructurales completos ni toda la matriz normativa por familia de sistema.
