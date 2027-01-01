@@ -1,10 +1,11 @@
 import { validarDatoTecnico } from '../../certificacion/datos-tecnicos.mjs';
 import { detectarTipoCroquis, validarCroquis } from '../../certificacion/croquis.mjs';
 import { validarRegistroExpediente } from '../../certificacion/expediente.mjs';
+import { validarHallazgo } from '../../certificacion/hallazgos.mjs';
 
 const DB_NAME = 'pilot-racks-local';
-const DB_VERSION = 4;
-const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente'];
+const DB_VERSION = 5;
+const STORES = ['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente', 'hallazgos'];
 
 function abrirDB() {
   return new Promise((resolve, reject) => {
@@ -50,6 +51,12 @@ function abrirDB() {
         store.createIndex('espacioId', 'espacioId', { unique: false });
         store.createIndex('proyectoId', 'proyectoId', { unique: false });
         store.createIndex('tipo', 'tipo', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('hallazgos')) {
+        const store = db.createObjectStore('hallazgos', { keyPath: 'id' });
+        store.createIndex('espacioId', 'espacioId', { unique: false });
+        store.createIndex('proyectoId', 'proyectoId', { unique: false });
+        store.createIndex('componenteId', 'componenteId', { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -258,6 +265,46 @@ export async function iniciarAlmacenLocal() {
       const store = db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente');
       return peticion(store.index('espacioId').getAll(espacioId));
     },
+    guardarHallazgo: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del hallazgo no pertenece al espacio activo.');
+      const componenteId = String(datos.componenteId || '').trim() || null;
+      if (componenteId) {
+        const componente = await peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').get(componenteId));
+        if (!componente || componente.espacioId !== espacioId || componente.proyectoId !== proyectoId) throw new Error('El componente del hallazgo no pertenece al proyecto.');
+      }
+      const croquisIds = [...new Set((datos.croquisIds || []).map(value => String(value).trim()).filter(Boolean))];
+      for (const croquisId of croquisIds) {
+        const croquis = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').get(croquisId));
+        if (!croquis || croquis.categoria !== 'CROQUIS' || croquis.espacioId !== espacioId || croquis.proyectoId !== proyectoId) throw new Error('Cada croquis asociado debe pertenecer al mismo proyecto.');
+      }
+      const hallazgo = {
+        id: id(), espacioId, proyectoId, componenteId, croquisIds,
+        codigo: String(datos.codigo || '').trim(), titulo: String(datos.titulo || '').trim(),
+        descripcion: String(datos.descripcion || '').trim(), ubicacion: String(datos.ubicacion || '').trim(),
+        clasificacion: String(datos.clasificacion || 'PENDIENTE_EVALUACION'),
+        estado: String(datos.estado || 'ABIERTO'), fechaDeteccion: String(datos.fechaDeteccion || new Date().toISOString().slice(0,10)),
+        responsable: String(datos.responsable || '').trim(), medidasInmediatas: String(datos.medidasInmediatas || '').trim(),
+        accionCorrectora: String(datos.accionCorrectora || '').trim(), fechaLimite: String(datos.fechaLimite || '').trim(),
+        referencia: String(datos.referencia || '').trim(), decisionProfesional: String(datos.decisionProfesional || '').trim(),
+        justificacion: String(datos.justificacion || '').trim(), cierre: String(datos.cierre || '').trim(),
+        fechaCierre: String(datos.fechaCierre || '').trim(), creado: new Date().toISOString(), actualizado: new Date().toISOString()
+      };
+      const componentes = await peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId));
+      const documentos = await peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId));
+      validarHallazgo(hallazgo, {
+        espacioId, proyectoIds: new Set([proyectoId]),
+        componenteIds: new Set(componentes.filter(item => item.proyectoId === proyectoId).map(item => item.id)),
+        croquisIds: new Set(documentos.filter(item => item.categoria === 'CROQUIS' && item.proyectoId === proyectoId).map(item => item.id))
+      });
+      await transaccion(db, ['hallazgos'], 'readwrite', tx => tx.objectStore('hallazgos').add(hallazgo));
+      await registrarEvento(db, espacioId, 'HALLAZGO_REGISTRADO', { hallazgoId: hallazgo.id, proyectoId, componenteId, croquisIds, clasificacion: hallazgo.clasificacion });
+      return hallazgo;
+    },
+    listarHallazgos: async espacioId => {
+      const store = db.transaction(['hallazgos'], 'readonly').objectStore('hallazgos');
+      return peticion(store.index('espacioId').getAll(espacioId));
+    },
     guardarDocumento: async (espacioId, file, datos = {}) => {
       if (!(file instanceof Blob)) throw new Error('Selecciona un archivo válido.');
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
@@ -323,14 +370,15 @@ export async function iniciarAlmacenLocal() {
     exportarCopia: async espacioId => {
       const espacio = await peticion(db.transaction(['espacios'], 'readonly').objectStore('espacios').get(espacioId));
       if (!espacio) throw new Error('Espacio de trabajo no encontrado.');
-      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente] = await Promise.all([
+      const [proyectos, documentos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos] = await Promise.all([
         peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['documentos'], 'readonly').objectStore('documentos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['auditoria'], 'readonly').objectStore('auditoria').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['metodos'], 'readonly').objectStore('metodos').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').index('espacioId').getAll(espacioId)),
         peticion(db.transaction(['datosTecnicos'], 'readonly').objectStore('datosTecnicos').index('espacioId').getAll(espacioId)),
-        peticion(db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente').index('espacioId').getAll(espacioId))
+        peticion(db.transaction(['registrosExpediente'], 'readonly').objectStore('registrosExpediente').index('espacioId').getAll(espacioId)),
+        peticion(db.transaction(['hallazgos'], 'readonly').objectStore('hallazgos').index('espacioId').getAll(espacioId))
       ]);
       const archivos = await Promise.all(documentos.map(async doc => {
         const bytes = new Uint8Array(await doc.blob.arrayBuffer());
@@ -338,7 +386,7 @@ export async function iniciarAlmacenLocal() {
         for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
       }));
-      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 6, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente };
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 7, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos, registrosExpediente, hallazgos };
     },
     cerrar: () => db.close()
   };
