@@ -3,7 +3,7 @@ import { renderizarInformeConsolidadoHtml } from '../certificacion/informe-conso
 import { determinarExigenciaIT } from '../certificacion/validaciones-consolidadas.mjs';
 
 async function iniciarPanelInformeConsolidado() {
-  const host = document.querySelector('#panelValidacionIntegral');
+  const host = document.querySelector('#panelTrabajo');
   if (!host || document.querySelector('#panelInformeConsolidado')) return;
   const panel = document.createElement('section');
   panel.id = 'panelInformeConsolidado';
