@@ -1,5 +1,5 @@
 import { iniciarAlmacenLocal } from './local/almacen-local.js';
-import { generarPlanosEstanteria } from '../certificacion/planos-estanteria.mjs';
+import { generarPlanosEstanteria, generarPlanoGeneralInstalacion } from '../certificacion/planos-estanteria.mjs';
 import { consolidarValidaciones, determinarExigenciaIT, TIPOS_VALIDACION } from '../certificacion/validaciones-consolidadas.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -71,11 +71,20 @@ function crearInterfaz() {
         <label>Profundidad total (mm)<input id="rackProfundidad" type="number" min="1" step="1" required value="1100"></label>
         <label>Altura total (mm)<input id="rackAltura" type="number" min="1" step="1" required value="6000"></label>
       </div>
+      <div class="rejilla">
+        <label>Posición X desde origen (mm)<input id="rackX" type="number" min="0" step="1" required value="0"></label>
+        <label>Posición Y desde origen (mm)<input id="rackY" type="number" min="0" step="1" required value="0"></label>
+      </div>
+      <div class="rejilla">
+        <label>Orientación en planta<select id="rackOrientacion"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+        <label>Anchura interior de nave (mm)<input id="naveAncho" type="number" min="1" step="1" required value="30000"></label>
+      </div>
+      <label>Longitud interior de nave (mm)<input id="naveLongitud" type="number" min="1" step="1" required value="50000"></label>
       <label>Anchura de cada vano (mm), separada por comas<input id="rackVanos" required value="2700,2700" placeholder="2700,2700,2700"></label>
       <label>Cotas de niveles (mm), separadas por comas<input id="rackNiveles" required value="500,3000,5500" placeholder="500,3000,5500"></label>
       <button type="submit">Guardar geometría y generar planta, alzado y perfil</button>
     </form>
-    <div id="listaPlanos" class="lista"></div>
+    <h4>Plano general de planta</h4><div id="planoGeneral" class="vista-plano"></div><button id="descargarPlanoGeneral" class="secundario" type="button">Descargar planta general SVG</button><div id="listaPlanos" class="lista"></div>
     <h3>Validaciones del expediente</h3>
     <form id="formValidacionTecnica" class="formulario">
       <label>Bloque de validación
@@ -182,12 +191,32 @@ function mostrarPlanos(rack, planos) {
   container.innerHTML = html;
   if (target.dataset.append === 'true') target.append(...container.childNodes);
   else target.replaceChildren(...container.childNodes);
-  target.querySelectorAll('[data-plano]').forEach(button => {
+  container.querySelectorAll('[data-plano]').forEach(button => {
     button.addEventListener('click', () => {
       const plano = planos.find(item => item.vista === button.dataset.plano);
       if (plano) descargarSvg(`${rack.identificador}-${plano.vista.toLowerCase()}.svg`, plano.svg);
     });
   });
+}
+
+function mostrarPlanoGeneral(modelos) {
+  const target = $('#planoGeneral');
+  const button = $('#descargarPlanoGeneral');
+  if (!target || !button) return;
+  if (!modelos.length) {
+    target.textContent = 'Añade estanterías con coordenadas y dimensiones de nave para generar la planta general.';
+    button.disabled = true;
+    return;
+  }
+  try {
+    const plano = generarPlanoGeneralInstalacion(modelos);
+    target.innerHTML = plano.svg;
+    button.disabled = false;
+    button.onclick = () => descargarSvg('planta-general-instalacion.svg', plano.svg);
+  } catch (error) {
+    target.textContent = 'No se puede generar la planta general: ' + error.message;
+    button.disabled = true;
+  }
 }
 
 async function cargarDatos() {
@@ -229,7 +258,7 @@ async function cargarDatos() {
       selectorDocs.add(option);
     }
   }
-  const delProyecto = modelos.filter(item => item.proyectoId === proyectoId);
+  const delProyecto = modelos.filter(item => item.proyectoId === proyectoId);\n  mostrarPlanoGeneral(delProyecto);
   const target = $('#listaPlanos');
   if (target) {
     target.replaceChildren();
