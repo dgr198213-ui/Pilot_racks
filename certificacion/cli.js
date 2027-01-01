@@ -2,12 +2,28 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { comprobarVigaBiapoyadaUDL } = require('./estructuras');
+const { validarRegistroEvidencias } = require('./evidencias');
 const archivo = process.argv[2] || path.join(__dirname, '..', 'escenarios', 'demo.json');
 const escenario = JSON.parse(fs.readFileSync(archivo, 'utf8'));
-const resultado = escenario.viga ? comprobarVigaBiapoyadaUDL(escenario.viga) : null;
+const registroPath = path.join(__dirname, '..', 'evidencias', 'registro.json');
+const registro = JSON.parse(fs.readFileSync(registroPath, 'utf8'));
+validarRegistroEvidencias(registro);
+let resultado = null;
+if (escenario.viga) {
+  const evidencia = escenario.viga.evidencia_id
+    ? registro.evidencias.find(item => item.id === escenario.viga.evidencia_id) || null
+    : null;
+  resultado = comprobarVigaBiapoyadaUDL({
+    ...escenario.viga,
+    evidencia,
+    // La carga documental no está integrada; por tanto, el hash no puede verificarse en CLI.
+    contenido_documento: null
+  });
+}
 process.stdout.write(JSON.stringify({
   escenario: escenario.nombre || path.basename(archivo),
+  registro_evidencias_valido: true,
   resultado,
   emision_permitida: false,
-  advertencia: 'Núcleo mecánico experimental. No constituye verificación integral ni dictamen certificable.'
+  advertencia: 'Núcleo mecánico experimental. Sin almacenamiento documental integrado no se autoriza el uso de evidencias ni se emiten dictámenes certificables.'
 }, null, 2) + '\n');
