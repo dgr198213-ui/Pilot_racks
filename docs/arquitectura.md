@@ -107,3 +107,18 @@ La interfaz permite registrar una transcripción manual o una propuesta asistida
 Las correcciones se conservan como una revisión nueva con `datoRaizId` y contador de revisión; el registro anterior no se sobrescribe. La importación de copias valida la estructura del dato, su pertenencia al espacio/proyecto, la referencia al documento incluido y la coincidencia de huellas. Las copias pasan a formato 3; se mantiene la importación de formatos 1 y 2.
 
 **Límites:** la aprobación almacena el nombre declarado del revisor, pero no autentica su identidad. IndexedDB y su auditoría pueden modificarse desde el propio dispositivo; no son un registro inviolable. El dato aprobado todavía no se consume desde el motor mecánico ni habilita un cálculo vinculante. La extracción asistida integrada y el flujo de revisión de la documentación completa siguen pendientes.
+
+
+## Decisión profesional y fuentes independientes — v0.8.0
+
+La política anterior de aprobación documental obligatoria queda sustituida para el uso de datos técnicos y el núcleo mecánico experimental. El ingeniero puede registrar y evaluar datos procedentes de fabricantes, talleres, ensayos, cálculos propios, normas, bibliografía, mediciones u otras fuentes que considere técnicamente aplicables. No se exige fabricante, referencia comercial, documento local, revisión ni localizador como condición para registrar el dato.
+
+El contrato de `certificacion/datos-tecnicos.mjs` exige únicamente identidad y ámbito del registro, nombre del dato, valor válido y que el dato no sea código ejecutable. Fabricante, referencia, revisión, localizador, unidad, condiciones, documento y huella son metadatos opcionales. La falta de esos metadatos, un estado de fuente antiguo/pendiente/no verificado, una discrepancia de fabricante/referencia o un cambio de hash producen advertencias trazables, no vetos automáticos.
+
+La decisión profesional se registra como `UTILIZAR`, `UTILIZAR_CON_RESERVAS` o `NO_UTILIZAR`. La segunda requiere justificación. Si no existe decisión registrada, la aplicación lo advierte pero no presupone una prohibición. La decisión `NO_UTILIZAR` sí excluye expresamente ese dato porque refleja la decisión del propio profesional, no una aprobación de Pilot_racks.
+
+El motor experimental de viga ya no exige una evidencia documental estructurada para efectuar la operación matemática. Puede calcular con la resistencia introducida por el profesional, registra su procedencia y justificación cuando se aportan y devuelve advertencias sobre la falta de evidencia o las limitaciones del modelo. Las entradas matemáticas indispensables (luz, carga y resistencia positiva) siguen siendo obligatorias. El resultado nunca es vinculante y no equivale a una certificación completa.
+
+Las copias locales pasan a formato 4. La importación mantiene compatibilidad con formatos 1, 2 y 3. La integridad de los archivos incluidos en la copia sigue verificándose; una discrepancia entre la huella asociada a un dato y el archivo actual se conserva como advertencia y no elimina el dato.
+
+**Límite:** esta versión todavía no implementa un cálculo completo de estructuras artesanales ni un procedimiento completo de certificación. La ampliación elimina barreras documentales artificiales; no sustituye la caracterización del material, la evaluación de soldaduras/uniones, estabilidad, anclajes, suelo, acciones, combinaciones ni la comprobación de las normas aplicables. No se habilita emisión automática de certificados.
