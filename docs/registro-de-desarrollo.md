@@ -205,3 +205,21 @@
 - No se ha implementado todavía el registro estructurado de hallazgos vinculado a componentes y croquis, ni anotaciones gráficas con coordenadas.
 - El informe incluye los croquis del proyecto, pero no ofrece todavía una selección de subconjunto ni una vista PDF de archivos PDF/HEIC adjuntos.
 - Sigue pendiente prueba manual en navegador real de impresión, migración IndexedDB v3→v4 y exportación/importación formato 6 con binarios y referencias enlazadas.
+
+
+## 2027-01-01 — Hallazgos vinculados a componentes y croquis (v1.1.0)
+
+- Se incorpora `certificacion/hallazgos.mjs` con clasificación declarada (`PENDIENTE_EVALUACION`, `OBSERVACION`, `VERDE`, `AMBAR`, `ROJO`, `DESVIACION`) y estados de seguimiento. El contrato exige proyecto, título y descripción; un registro cerrado requiere descripción de cierre.
+- Se añade el almacén IndexedDB `hallazgos` con índices por espacio, proyecto y componente. Migración de DB v4 a v5 sin eliminar los almacenes existentes.
+- Se añade interfaz local para registrar hallazgos y asociarlos a un componente y a uno o varios croquis del mismo proyecto. Incluye ubicación, medidas inmediatas, acción correctora, responsable, fecha límite, referencia y justificación profesional.
+- Se amplía la copia local al formato 7, incluyendo hallazgos y manteniendo importación de formatos 1–6. La importación valida espacio, proyecto, componente y croquis antes de persistir la copia.
+- Se amplía el informe imprimible para incluir los hallazgos del proyecto, componente asociado, croquis relacionados, medidas y acciones.
+- Se añaden pruebas unitarias del contrato de hallazgos y de su inclusión en el informe. CI comprueba sintaxis de los nuevos módulos.
+- La PWA actualiza la caché a `pilot-racks-shell-v9`.
+
+### Límites pendientes
+
+- No hay edición/revisión de un hallazgo ya guardado ni flujo de aprobación/cierre con identidad autenticada.
+- Las clasificaciones verde/ámbar/rojo son declarativas; no se automatiza la evaluación del daño ni se presume cumplimiento de UNE 58018.
+- La salida PDF sigue dependiendo de la impresión del navegador; no hay PDF normalizado ni DOCX.
+- Pendiente prueba manual en navegador de migración IndexedDB v4→v5, exportación/importación formato 7 con binarios, hallazgos y referencias enlazadas, y revisión de impresión con fotografías reales.
