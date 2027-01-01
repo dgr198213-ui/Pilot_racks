@@ -173,7 +173,10 @@ function mostrarPlanos(rack, planos) {
       <div class="vista-plano">${plano.svg}</div>
       <button class="secundario" type="button" data-plano="${escapar(plano.vista)}">Descargar SVG ${escapar(plano.vista)}</button>
     </article>`).join('');
-  target.innerHTML = html;
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  if (target.dataset.append === 'true') target.append(...container.childNodes);
+  else target.replaceChildren(...container.childNodes);
   target.querySelectorAll('[data-plano]').forEach(button => {
     button.addEventListener('click', () => {
       const plano = planos.find(item => item.vista === button.dataset.plano);
@@ -190,20 +193,16 @@ async function cargarDatos() {
   const delProyecto = modelos.filter(item => item.proyectoId === proyectoId);
   const target = $('#listaPlanos');
   if (target) {
-    target.innerHTML = '';
+    target.replaceChildren();
     for (const rack of delProyecto) {
       const planos = generarPlanosEstanteria({
         id: rack.identificador, nombre: rack.nombre, profundidadMm: rack.profundidadMm,
         alturaMm: rack.alturaMm, vanos: rack.vanos
       });
-      const wrapper = document.createElement('div');
-      target.append(wrapper);
-      const oldTarget = $('#listaPlanos');
-      const previous = oldTarget.innerHTML;
+      target.dataset.append = target.children.length ? 'true' : 'false';
       mostrarPlanos(rack, planos);
-      const generated = oldTarget.innerHTML;
-      oldTarget.innerHTML = previous + generated;
     }
+    delete target.dataset.append;
   }
   const registros = validaciones.filter(item => item.proyectoId === proyectoId);
   const latest = new Map();
