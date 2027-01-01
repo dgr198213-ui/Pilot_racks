@@ -2,6 +2,7 @@ import { iniciarAlmacenLocal } from './local/almacen-local.js';
 import { validarDatoTecnico } from '../certificacion/datos-tecnicos.mjs';
 import { validarCroquis } from '../certificacion/croquis.mjs';
 import { PLANTILLAS_EXPEDIENTE, evaluarDocumentacionExpediente, validarRegistroExpediente } from '../certificacion/expediente.mjs';
+import { validarHallazgo } from '../certificacion/hallazgos.mjs';
 
 const $ = selector => document.querySelector(selector);
 const estado = $('#estado');
@@ -288,9 +289,38 @@ $('#importar').addEventListener('change', async event => {
   if (!file) return;
   try {
     const copia = JSON.parse(await file.text());
-    if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || ![1, 2, 3, 4, 5, 6, 7].includes(copia.versionFormato) || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
-    copia.metodos ||= []; copia.componentes ||= []; copia.datosTecnicos ||= []; copia.registrosExpediente ||= []; copia.hallazgos ||= [];
-    if (![copia.proyectos, copia.documentos, copia.auditoria, copia.metodos, copia.componentes, copia.datosTecnicos, copia.registrosExpediente, copia.hallazgos].every(lista => Array.isArray(lista) && lista.every(item => item.espacioId === copia.espacio.id))) throw new Error('La copia contiene registros asociados a otro espacio.');
+    if (copia.producto !== 'Pilot_racks' || copia.formato !== 'copia-local' || ![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(copia.versionFormato) || !copia.espacio?.id || !Array.isArray(copia.proyectos) || !Array.isArray(copia.documentos) || !Array.isArray(copia.auditoria)) throw new Error('El archivo no tiene un formato de copia Pilot_racks válido.');
+    copia.metodos ||= []; copia.componentes ||= []; copia.datosTecnicos ||= []; copia.registrosExpediente ||= []; copia.hallazgos ||= []; copia.modelosGeometricos ||= []; copia.validacionesTecnicas ||= []; copia.contextosInstalacion ||= [];
+    if (![copia.proyectos, copia.documentos, copia.auditoria, copia.metodos, copia.componentes, copia.datosTecnicos, copia.registrosExpediente, copia.hallazgos, copia.modelosGeometricos, copia.validacionesTecnicas, copia.contextosInstalacion].every(lista => Array.isArray(lista) && lista.every(item => item.espacioId === copia.espacio.id))) throw new Error('La copia contiene registros asociados a otro espacio.');
+    for (const modelo of copia.modelosGeometricos) {
+      if (!modelo.id || !copia.proyectos.some(proyecto => proyecto.id === modelo.proyectoId) ||
+          !Number.isFinite(modelo.profundidadMm) || modelo.profundidadMm <= 0 ||
+          !Number.isFinite(modelo.alturaMm) || modelo.alturaMm <= 0 || !Array.isArray(modelo.vanos) || !modelo.vanos.length) {
+        throw new Error('La copia contiene una geometría de estantería incompleta o inválida.');
+      }
+      for (const vano of modelo.vanos) if (!vano.id || !Number.isFinite(vano.anchuraMm) || vano.anchuraMm <= 0 ||
+        !Array.isArray(vano.niveles) || vano.niveles.some(nivel => !nivel.id || !Number.isFinite(nivel.cotaMm) || nivel.cotaMm <= 0 || nivel.cotaMm >= modelo.alturaMm)) {
+        throw new Error('La copia contiene vanos o niveles geométricos inválidos.');
+      }
+    }
+    const tiposValidacion = ['DOCUMENTAL','ESTATICA','MONTAJE','COMPONENTES','CARGAS','USO'];
+    const estadosValidacion = ['CONFORME','NO_CONFORME','PENDIENTE','NO_APLICABLE','SIN_EVIDENCIA'];
+    for (const validacion of copia.validacionesTecnicas) {
+      if (!validacion.id || !copia.proyectos.some(proyecto => proyecto.id === validacion.proyectoId) ||
+          !tiposValidacion.includes(validacion.tipo) || !estadosValidacion.includes(validacion.estado) ||
+          (validacion.estado === 'NO_APLICABLE' && !String(validacion.justificacion || '').trim())) {
+        throw new Error('La copia contiene una validación técnica incompleta o inválida.');
+      }
+      if ((validacion.documentoIds || []).some(id => !copia.documentos.some(doc => doc.id === id))) throw new Error('Una validación referencia documentos que no están en la copia.');
+    }
+    for (const contexto of copia.contextosInstalacion) {
+      if (!copia.proyectos.some(proyecto => proyecto.id === contexto.proyectoId) ||
+          !/^\\d{4}-\\d{2}-\\d{2}$/.test(contexto.fechaInstalacion) ||
+          !/^\\d{4}-\\d{2}-\\d{2}$/.test(contexto.fechaEvaluacion) ||
+          !['NUEVA','USADA'].includes(contexto.condicion)) {
+        throw new Error('La copia contiene un contexto de instalación inválido.');
+      }
+    }
     const idsProyectos = new Set(copia.proyectos.map(item => item.id));
     const idsDocumentos = new Set(copia.documentos.map(item => item.id));
     const idsComponentesCopia = new Set(copia.componentes.map(item => item.id));
@@ -339,9 +369,9 @@ $('#importar').addEventListener('change', async event => {
       const { contenidoBase64, ...metadata } = doc;
       return { ...metadata, blob: new Blob([datos], { type: doc.tipoMime || 'application/octet-stream' }) };
     }));
-    const db = indexedDB.open('pilot-racks-local', 5);
+    const db = indexedDB.open('pilot-racks-local', 7);
     db.onsuccess = () => {
-      const tx = db.result.transaction(['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente', 'hallazgos'], 'readwrite');
+      const tx = db.result.transaction(['espacios', 'proyectos', 'documentos', 'auditoria', 'metodos', 'componentes', 'datosTecnicos', 'registrosExpediente', 'hallazgos', 'modelosGeometricos', 'validacionesTecnicas', 'contextosInstalacion'], 'readwrite');
       tx.objectStore('espacios').put(copia.espacio);
       copia.proyectos.forEach(item => tx.objectStore('proyectos').put(item));
       documentos.forEach(item => tx.objectStore('documentos').put(item));
@@ -351,6 +381,9 @@ $('#importar').addEventListener('change', async event => {
       copia.datosTecnicos.forEach(item => tx.objectStore('datosTecnicos').put(item));
       copia.registrosExpediente.forEach(item => tx.objectStore('registrosExpediente').put(item));
       copia.hallazgos.forEach(item => tx.objectStore('hallazgos').put(item));
+      copia.modelosGeometricos.forEach(item => tx.objectStore('modelosGeometricos').put(item));
+      copia.validacionesTecnicas.forEach(item => tx.objectStore('validacionesTecnicas').put(item));
+      copia.contextosInstalacion.forEach(item => tx.objectStore('contextosInstalacion').put(item));
       tx.oncomplete = async () => { db.result.close(); espacioActivo = copia.espacio.id; await refrescar(); mensaje('Copia importada localmente. Comprueba los documentos y sus huellas antes de utilizarlos.', 'ok'); };
       tx.onerror = () => mensaje('No se pudo importar la copia: ' + tx.error, 'error');
     };
