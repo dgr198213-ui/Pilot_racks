@@ -46,4 +46,4 @@ assert.equal(verificarIntegridad('contenido de prueba', hash).integro, true);
 assert.equal(verificarIntegridad('contenido alterado', hash).integro, false);
 assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x'], componentes: [{ id: 'x' }, { id: 'x' }] }), /duplicado/);
 
-console.log('OK: estados, núcleo mecánico, inventario y evidencias (20 comprobaciones).');
+console.log('OK: estados, núcleo mecánico, inventario y evidencias (24 comprobaciones).');
