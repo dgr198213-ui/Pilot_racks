@@ -1,5 +1,6 @@
 import { iniciarAlmacenLocal } from './local/almacen-local.js';
 import { renderizarInformeHtml } from '../certificacion/informe-html.mjs';
+import { PLANTILLAS_EXPEDIENTE } from '../certificacion/expediente.mjs';
 
 async function blobDataUrl(blob) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
