@@ -1,4 +1,5 @@
 import { validarDatoTecnico } from '../../certificacion/datos-tecnicos.mjs';
+import { detectarTipoCroquis, validarCroquis } from '../../certificacion/croquis.mjs';
 
 const DB_NAME = 'pilot-racks-local';
 const DB_VERSION = 3;
@@ -237,6 +238,39 @@ export async function iniciarAlmacenLocal() {
       await registrarEvento(db, espacioId, 'DOCUMENTO_INCORPORADO', { documentoId: documento.id, nombre: documento.nombre, sha256: documento.sha256 });
       return { ...documento, blob: undefined };
     },
+    guardarCroquis: async (espacioId, proyectoId, file, datos = {}) => {
+      if (!(file instanceof Blob)) throw new Error('Selecciona un archivo gráfico o PDF válido.');
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto del croquis no pertenece al espacio activo.');
+      const componenteId = String(datos.componenteId || '').trim() || null;
+      if (componenteId) {
+        const componente = await peticion(db.transaction(['componentes'], 'readonly').objectStore('componentes').get(componenteId));
+        if (!componente || componente.espacioId !== espacioId || componente.proyectoId !== proyectoId) {
+          throw new Error('El componente asociado no pertenece al proyecto seleccionado.');
+        }
+      }
+      const tipoAdjunto = detectarTipoCroquis(file);
+      const croquis = {
+        id: id(), espacioId, proyectoId, componenteId,
+        nombre: file.name || 'croquis-sin-nombre',
+        titulo: String(datos.titulo || '').trim() || file.name || 'Croquis sin título',
+        tipoMime: file.type || ({ PDF: 'application/pdf', JPG: 'image/jpeg', JPEG: 'image/jpeg', PNG: 'image/png', WEBP: 'image/webp', HEIC: 'image/heic', HEIF: 'image/heif' }[tipoAdjunto]),
+        tipoAdjunto, tamanoBytes: file.size, sha256: await hashArchivo(file), blob: file,
+        categoria: 'CROQUIS', identificadorCroquis: String(datos.identificador || '').trim(),
+        revision: String(datos.revision || '').trim(), autor: String(datos.autor || '').trim(),
+        procedencia: String(datos.procedencia || '').trim(), referencias: String(datos.referencias || '').trim(),
+        observaciones: String(datos.observaciones || '').trim(),
+        etiquetas: String(datos.etiquetas || '').split(',').map(item => item.trim()).filter(Boolean),
+        estadoValidacion: 'PENDIENTE_VALIDACION', incorporado: new Date().toISOString()
+      };
+      validarCroquis(croquis, { espacioId, proyectoIds: new Set([proyectoId]) });
+      await transaccion(db, ['documentos'], 'readwrite', tx => tx.objectStore('documentos').add(croquis));
+      await registrarEvento(db, espacioId, 'CROQUIS_INCORPORADO', {
+        croquisId: croquis.id, proyectoId, componenteId, nombre: croquis.nombre, sha256: croquis.sha256
+      });
+      const { blob, ...metadata } = croquis;
+      return metadata;
+    },
     listarDocumentos: async espacioId => {
       const store = db.transaction(['documentos'], 'readonly').objectStore('documentos');
       return (await peticion(store.index('espacioId').getAll(espacioId))).map(({ blob, ...doc }) => doc);
@@ -263,7 +297,7 @@ export async function iniciarAlmacenLocal() {
         for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { ...doc, blob: undefined, contenidoBase64: btoa(binario) };
       }));
-      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 4, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos };
+      return { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 5, exportado: new Date().toISOString(), espacio, proyectos, documentos: archivos, auditoria, metodos, componentes, datosTecnicos };
     },
     cerrar: () => db.close()
   };
