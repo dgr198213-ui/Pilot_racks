@@ -142,7 +142,8 @@
 
 ### Límites pendientes
 
-- Verificar CI remoto y probar en navegador la creación, exportación e importación de datos sin fabricante ni documento.
+- CI remoto: run `53186344853` falló en `test/datos-tecnicos.mjs` por un fixture que comparaba una huella con el mismo valor; se corrigió el escenario de prueba. Run `53186411243` (commit `2172a85778b89df51415802cc511671f391c9d12`) completó con éxito sintaxis, `npm test` y `npm run verify`.
+- Pendiente probar en navegador la creación, exportación e importación de datos sin fabricante ni documento.
 - Conectar de forma explícita los datos técnicos seleccionados al motor de cálculo de proyectos, preservando advertencias y decisiones.
 - Desarrollar módulos completos de caracterización de materiales, soldaduras, uniones, estabilidad, anclajes y cimentación/suelo.
 - No se ha habilitado emisión automática ni certificación legal.
