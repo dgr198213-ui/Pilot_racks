@@ -31,8 +31,9 @@ function validarEstructuraEvidencia(e) {
   if (!Object.values(ESTADOS_EVIDENCIA).includes(e.estado)) throw new TypeError('estado de evidencia no reconocido');
   if (!e.validacion || typeof e.validacion !== 'object') throw new TypeError('validacion es obligatoria');
   if (!Object.values(ESTADOS_VALIDACION).includes(e.validacion.estado)) throw new TypeError('estado de validación no reconocido');
-  fechaValida(e.vigencia?.desde, 'vigencia.desde');
-  fechaValida(e.vigencia?.hasta, 'vigencia.hasta', true);
+  if (!e.vigencia || typeof e.vigencia !== 'object') throw new TypeError('vigencia es obligatoria');
+  fechaValida(e.vigencia.desde, 'vigencia.desde');
+  fechaValida(e.vigencia.hasta, 'vigencia.hasta', true);
   if (e.vigencia.hasta !== null && e.vigencia.hasta < e.vigencia.desde) throw new TypeError('vigencia.hasta no puede ser anterior a vigencia.desde');
   if (e.validacion.estado === ESTADOS_VALIDACION.APROBADA) {
     texto(e.validacion.responsable, 'validacion.responsable');
@@ -54,6 +55,7 @@ function evaluarUsoEvidencia(e, contexto, fechaEvaluacion) {
   if (e.referencia !== contexto.referencia) bloqueos.push('La referencia de la evidencia no coincide exactamente');
   try { fechaValida(fechaEvaluacion, 'fechaEvaluacion'); } catch (error) { bloqueos.push(error.message); }
   if (FECHA_RE.test(fechaEvaluacion || '')) {
+    if (e.validacion.estado === ESTADOS_VALIDACION.APROBADA && e.validacion.fecha > fechaEvaluacion) bloqueos.push('La aprobación humana es posterior a la fecha de evaluación');
     if (fechaEvaluacion < e.vigencia.desde) bloqueos.push('La evidencia todavía no está vigente en la fecha de evaluación');
     if (e.vigencia.hasta !== null && fechaEvaluacion > e.vigencia.hasta) bloqueos.push('La evidencia está fuera de vigencia en la fecha de evaluación');
   }
