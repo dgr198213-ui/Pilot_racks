@@ -3,7 +3,7 @@
 ## Capas
 
 1. **Entrada de datos**: geometría, acciones y propiedades resistentes con unidades explícitas.
-2. **Evidencias**: cada valor con fabricante, referencia, documento, revisión, vigencia, SHA-256 y validación humana.
+2. **Fuentes y trazabilidad**: cada dato conserva los metadatos disponibles (origen, documento, revisión, localizador y SHA-256); los campos ausentes se advierten, no impiden registrar ni evaluar por sí solos.
 3. **Núcleo determinista**: funciones puras, entradas validadas, resultados reproducibles.
 4. **Reglas de evaluación**: estados cerrados y bloqueos explícitos.
 5. **Informe**: trazabilidad de datos, reglas, versión del motor y huella de salida.
@@ -17,11 +17,11 @@
 
 ## Regla de evidencia
 
-Una extracción automática no es una evidencia validada. Los valores propuestos por IA deben revisarse y aprobarse por una persona competente antes de poder ser utilizados.
+Una extracción automática o propuesta asistida no equivale a una medición ni a una validación técnica. El ingeniero decide si utiliza el dato, lo utiliza con reservas o lo descarta, y registra su justificación. Pilot_racks no crea una aprobación propia ni impone una puerta documental previa.
 
 ## Núcleo mecánico actual
 
-El cálculo experimental implementado es una viga biapoyada con carga uniformemente distribuida. Ahora exige un registro de evidencia estructuralmente válido, aprobación humana, coincidencia exacta de fabricante/referencia, vigencia y comprobación del SHA-256 contra el contenido documental aportado:
+El cálculo experimental implementado es una viga biapoyada con carga uniformemente distribuida. Admite una resistencia aportada directamente o mediante un dato técnico seleccionado por el profesional. No exige fabricante ni documento local; las fuentes antiguas, pendientes, no verificadas o con discrepancias producen advertencias trazables. La decisión `NO_UTILIZAR` excluye el dato. SHA-256 se usa para comprobar integridad de bytes, no para aprobar la aplicabilidad técnica:
 - Momento máximo: M = q·L²/8.
 - Reacción por apoyo: R = q·L/2.
 - Utilización: M_Ed/M_Rd.
