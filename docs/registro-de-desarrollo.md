@@ -58,3 +58,11 @@
 - Los escenarios solo pueden referenciar evidencias por `evidencia_id`; la CLI resuelve el registro y no confía en un objeto de evidencia embebido.
 - Como todavía no hay almacenamiento documental, la CLI no puede aportar los bytes para SHA-256 y bloquea el uso de cualquier evidencia. La emisión sigue deshabilitada.
 - El escenario demo usa `evidencia_id: null` y debe terminar en `SIN_EVIDENCIA`.
+
+## 2027-01-01 — Aclaración del producto objetivo
+
+- El repositorio permanece público temporalmente para facilitar GitHub Pages; el propietario prevé hacerlo privado más adelante. No se debe cambiar la visibilidad sin autorización. La privacidad futura no autoriza a redistribuir materiales de fabricantes.
+- Se prohíbe incluir en el repositorio materiales propietarios de fabricantes (manuales, catálogos, tablas, capacidades y documentos técnicos). Sí se permiten modelos genéricos de los tipos de piezas/componentes que componen una instalación, sin datos técnicos propietarios.
+- El producto objetivo es una herramienta para ingenieros independientes: cada profesional incorpora documentación, tablas/métodos de cálculo y evidencias propias, configura sus instalaciones y genera informes/certificados trazables.
+- Se añade a la hoja de ruta aislamiento de espacios de trabajo, privacidad y permisos por usuario/organización.
+- Se documentan dos modalidades de firma diferenciadas: firma manuscrita/digitalizada y firma electrónica verificable. No se equipara una imagen de firma con una firma electrónica cualificada ni se presume validez legal automática.
