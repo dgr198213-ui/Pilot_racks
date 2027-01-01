@@ -24,8 +24,11 @@ jobs:
           node --input-type=module --check < certificacion/croquis.mjs
           node --input-type=module --check < certificacion/expediente.mjs
           node --input-type=module --check < app/reportes.mjs
-          node --input-type=module --check < app/hallazgos.mjs
           node --input-type=module --check < certificacion/informe-html.mjs
+          node --input-type=module --check < app/validacion-integral.mjs
+          node --input-type=module --check < certificacion/validaciones-consolidadas.mjs
+          node --input-type=module --check < certificacion/planos-estanteria.mjs
+          node --input-type=module --check < certificacion/informe-consolidado-html.mjs
           node --input-type=module --check < certificacion/hallazgos.mjs
           node --check sw.js
       - name: Run unit tests
