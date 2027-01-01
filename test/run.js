@@ -6,6 +6,7 @@ const { ESTADOS, agregarEstado } = require('../certificacion/estados');
 const { comprobarVigaBiapoyadaUDL } = require('../certificacion/estructuras');
 const { comprobarComponentesObligatorios } = require('../certificacion/componentes');
 const { ESTADOS_EVIDENCIA, ESTADOS_VALIDACION, validarEstructuraEvidencia, validarRegistroEvidencias, calcularSha256, verificarIntegridad, evaluarUsoEvidencia } = require('../certificacion/evidencias');
+const { validarEspacioLocal, validarProyectoLocal, validarDocumentoLocal, validarCopiaLocal } = require('../certificacion/contratos-locales');
 
 assert.equal(ESTADOS.CONFORME, 'CONFORME');
 assert.equal(agregarEstado([]), ESTADOS.SIN_EVIDENCIA);
@@ -66,4 +67,16 @@ assert.equal(evaluarUsoEvidencia(evidencia, { fabricante: 'Fabricante ejemplo', 
 assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x'], componentes: [{ id: 'x' }, { id: 'x' }] }), /duplicado/);
 assert.throws(() => comprobarComponentesObligatorios({ requeridos: ['x', ' x '], componentes: [] }), /requeridos duplicados/);
 
-console.log('OK: estados, núcleo mecánico, inventario y evidencias (30 comprobaciones).');
+const espacioLocal = { id: 'ESP-001', schemaVersion: 1, nombre: 'Oficina técnica' };
+const proyectoLocal = { id: 'PRO-001', espacioId: 'ESP-001', nombre: 'Instalación de prueba' };
+const documentoLocal = { id: 'DOC-001', espacioId: 'ESP-001', nombre: 'ficha.pdf', tamanoBytes: 12, sha256: 'a'.repeat(64), estadoValidacion: 'PENDIENTE_VALIDACION' };
+assert.equal(validarEspacioLocal(espacioLocal), true);
+assert.equal(validarProyectoLocal(proyectoLocal, espacioLocal.id), true);
+assert.equal(validarDocumentoLocal(documentoLocal, espacioLocal.id), true);
+assert.throws(() => validarProyectoLocal({ ...proyectoLocal, espacioId: 'OTRO' }, espacioLocal.id), /no pertenece/);
+assert.throws(() => validarDocumentoLocal({ ...documentoLocal, sha256: 'invalido' }, espacioLocal.id), /sha256/);
+const copiaLocal = { producto: 'Pilot_racks', formato: 'copia-local', versionFormato: 1, espacio: espacioLocal, proyectos: [proyectoLocal], documentos: [documentoLocal], auditoria: [] };
+assert.equal(validarCopiaLocal(copiaLocal), true);
+assert.throws(() => validarCopiaLocal({ ...copiaLocal, documentos: [{ ...documentoLocal, espacioId: 'OTRO' }] }), /no pertenece/);
+
+console.log('OK: estados, núcleo mecánico, inventario, evidencias y contratos locales (37 comprobaciones).');
