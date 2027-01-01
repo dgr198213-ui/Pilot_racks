@@ -162,3 +162,17 @@ El HTML de simulación revisado generó un «Informe de inspección técnica por
 ---
 
 **Regla de continuidad:** Pilot_racks valida técnicamente instalaciones y prepara su certificación profesional. No inspecciona estanterías ni gestiona inspecciones. Los planos y el certificado consolidado forman parte del producto central.
+
+
+## 10. Incremento iniciado en rama de trabajo (2027-01-01)
+
+Rama: `feat/validacion-integral-planos-certificado`.
+
+- Se ha fijado el alcance rector de este README y se ha actualizado `docs/arquitectura.md`.
+- Se han añadido los contratos iniciales `certificacion/validaciones-consolidadas.mjs` y `certificacion/planos-estanteria.mjs`.
+- Se han añadido las pruebas `test/validaciones-consolidadas.mjs` y `test/planos-estanteria.mjs`, incorporadas al comando `npm test`.
+- Se ha actualizado `docs/registro-de-desarrollo.md` con los cambios, límites y estado de verificación.
+- Estos dos módulos son una primera base técnica, todavía no están conectados a la interfaz, IndexedDB ni al generador del informe. La interfaz heredada sigue mostrando plantillas de inspección y no debe considerarse alineada hasta completar su refactorización.
+- No se ha ejecutado la suite ni se ha confirmado CI para esta rama. El entorno de ejecución no pudo clonar GitHub por falta de resolución DNS; no declarar pruebas superadas.
+- No se ha hecho merge ni despliegue.
+
