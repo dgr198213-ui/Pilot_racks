@@ -130,7 +130,7 @@ Los controles de trazabilidad y revisión alineados con ISO/IEC 17020 no equival
 - Repositorio: `dgr198213-ui/Pilot_racks`.
 - Rama de trabajo: `main`.
 - Visibilidad comprobada: pública. No cambiarla sin autorización expresa.
-- Versión declarada en `package.json`: `0.5.0`.
+- Versión declarada en `package.json`: `0.6.0`.
 - Entorno: Node.js 18 o superior; no hay dependencias externas declaradas.
 - Existe una primera interfaz web estática en la raíz (`index.html`, `app/`) con almacenamiento local IndexedDB, espacios, proyectos, documentos y copia JSON. El despliegue GitHub Pages debe comprobarse por separado.
 - GitHub Actions está configurado; los resultados de cada ejecución deben comprobarse en la página de Actions.
