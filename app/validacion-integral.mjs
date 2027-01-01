@@ -192,14 +192,14 @@ function mostrarPlanos(rack, planos) {
     </article>`).join('');
   const container = document.createElement('div');
   container.innerHTML = html;
-  if (target.dataset.append === 'true') target.append(...container.childNodes);
-  else target.replaceChildren(...container.childNodes);
   container.querySelectorAll('[data-plano]').forEach(button => {
     button.addEventListener('click', () => {
       const plano = planos.find(item => item.vista === button.dataset.plano);
       if (plano) descargarSvg(`${rack.identificador}-${plano.vista.toLowerCase()}.svg`, plano.svg);
     });
   });
+  if (target.dataset.append === 'true') target.append(...container.childNodes);
+  else target.replaceChildren(...container.childNodes);
 }
 
 function mostrarPlanoGeneral(modelos) {

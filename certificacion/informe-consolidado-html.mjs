@@ -96,17 +96,7 @@ export function renderizarInformeConsolidadoHtml({
     : 'CERTIFICADO FAVORABLE NO PROCEDENTE: existen validaciones ausentes, pendientes, sin evidencia o no conformes.';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Informe técnico consolidado · ${esc(proyecto.nombre)}</title>
-  <style>
-  *{box-sizing:border-box}body{font:10pt/1.45 Arial,sans-serif;color:#17212b;margin:18mm}
-  h1{font-size:20pt;margin:0}h2{font-size:14pt;border-bottom:1px solid #667085;padding-bottom:2mm;margin-top:10mm}
-  h3{font-size:11pt;margin:5mm 0 2mm}.meta{color:#475467;font-size:8pt}
-  table{width:100%;border-collapse:collapse;margin:3mm 0}th,td{border:1px solid #d0d5dd;padding:2mm;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-  th{background:#f2f4f7}.estado{padding:4mm;border:2px solid #475467;margin:5mm 0;font-weight:bold}
-  .plano{break-inside:avoid;border:1px solid #d0d5dd;padding:3mm;margin:4mm 0}.svg svg{width:100%;height:auto;max-height:180mm}
-  .firma{margin-top:20mm;display:grid;grid-template-columns:1fr 1fr;gap:20mm}.firma div{border-top:1px solid #333;padding-top:2mm;min-height:20mm}
-  code{font-size:7pt;overflow-wrap:anywhere}.aviso{border:1px solid #667085;padding:4mm;margin-top:10mm}
-  @media print{body{margin:12mm}h2{break-after:avoid}.plano{break-inside:avoid}}
-  </style></head><body>
+  <link rel="stylesheet" href="./app/informe.css"></head><body>
   <h1>Informe técnico consolidado de validación</h1>
   <p class="meta">Pilot_racks · Generado localmente el ${esc(fechaGeneracion)} · Expediente único ${esc(proyecto.id)}</p>
   <div class="estado">${esc(certificado)}<br>Estado agregado: ${esc(resumen.estado)}</div>
