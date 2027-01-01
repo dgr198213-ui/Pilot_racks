@@ -209,7 +209,7 @@ También existe una adaptación local previa `verificador_adaptado_v0.2.0.zip` c
 
 Implementar de forma incremental y con pruebas independientes: largueros; bastidores y montantes; diagonales; uniones; estabilidad; placas base; anclajes; suelo/losa; acciones y combinaciones. Cada cálculo debe indicar explícitamente qué queda fuera.
 
-### Fase E — Multimarca, producto multiusuario y dictamen
+### Fase E — Multimarca, espacios locales y dictamen
 
 1. Modelar interfaces entre componentes y fabricantes.
 2. Exigir evidencia específica para compatibilidad y capacidad de unión.
@@ -258,7 +258,7 @@ Un cambio solo se considera terminado cuando:
 
 ## 10. Próximo paso recomendado
 
-El siguiente incremento debe conectar el registro de evidencias con el núcleo de cálculo mediante identificadores de evidencia (sin confiar en un booleano `evidencia_validada` aportado por el escenario), definir persistencia segura de documentos y validación humana auditada, y añadir pruebas de integración. Después integrar el motor de trazado heredado sin modificar su fuente original. La arquitectura de producto debe evolucionar hacia espacios de trabajo independientes, carga de documentación propia por cada ingeniero y generación de informes con firma manuscrita o electrónica, sin incorporar bibliotecas propietarias de fabricantes.
+El siguiente incremento debe conectar el registro de evidencias del motor con los documentos guardados localmente mediante identificadores y hash comprobado, y diseñar validación humana auditada en el dispositivo. Añadir gestión de métodos de cálculo y catálogo genérico de componentes en la interfaz. Después integrar el motor de trazado heredado sin modificar su fuente original. No incorporar backend de datos, autenticación central ni almacenamiento remoto.
 
 ---
 
