@@ -21,12 +21,12 @@ Una extracción automática no es una evidencia validada. Los valores propuestos
 
 ## Núcleo mecánico actual
 
-El primer cálculo implementado es una viga biapoyada con carga uniformemente distribuida:
+El cálculo experimental implementado es una viga biapoyada con carga uniformemente distribuida. Ahora exige un registro de evidencia estructuralmente válido, aprobación humana, coincidencia exacta de fabricante/referencia, vigencia y comprobación del SHA-256 contra el contenido documental aportado:
 - Momento máximo: M = q·L²/8.
 - Reacción por apoyo: R = q·L/2.
 - Utilización: M_Ed/M_Rd.
 
-Un resultado con utilización <= 1 no se eleva a CONFORME: quedan fuera del modelo la flecha, estabilidad lateral, uniones, interacción de esfuerzos, condiciones de apoyo, factores parciales, combinaciones y aplicabilidad de la resistencia declarada. Por ello el resultado se mantiene como `REQUIERE_JUSTIFICACION_INGENIERO` y `vinculante=false`.
+La función mecánica ya no acepta el booleano `evidencia_validada` como autorización. Un resultado con utilización <= 1 no se eleva a CONFORME: quedan fuera del modelo la flecha, estabilidad lateral, uniones, interacción de esfuerzos, condiciones de apoyo, factores parciales, combinaciones y aplicabilidad de la resistencia declarada. Por ello el resultado se mantiene como `REQUIERE_JUSTIFICACION_INGENIERO` y `vinculante=false`.
 
 ## Próximas verificaciones
 
@@ -43,7 +43,7 @@ Un resultado con utilización <= 1 no se eleva a CONFORME: quedan fuera del mode
 
 La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIGENTE_VALIDADA`, la validación humana está `APROBADA`, existe responsable y fecha de aprobación, el fabricante y la referencia coinciden exactamente, la evidencia está vigente en la fecha de evaluación y se aporta el contenido documental para verificar que su SHA-256 coincide con el registro. Si no se aporta contenido o el hash no coincide, el uso queda bloqueado. Una aprobación posterior a la fecha evaluada también bloquea el uso. Los errores estructurales bloquean por defecto.
 
-`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. El módulo no descarga ni almacena documentos; la conexión con almacenamiento documental queda pendiente. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
+`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. El módulo no descarga ni almacena documentos; la conexión con almacenamiento documental queda pendiente. El contenido debe aportarse a la función para comprobar la huella antes de permitir su uso. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
 
 ## Inventario de componentes obligatorios
 
