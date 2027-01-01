@@ -37,15 +37,15 @@ La función mecánica ya no acepta el booleano `evidencia_validada` como autoriz
 - Acciones y combinaciones según el marco aplicable y evidencia de fabricante.
 - Interfaces multimarca explícitas; nunca inferir compatibilidad.
 
-## Evidencias versionadas — primera implementación
+## Registro de evidencias heredado y compatibilidad CLI
 
-`certificacion/evidencias.js` define un contrato documental independiente de los valores estructurales. Cada registro requiere identificador, fabricante, referencia exacta, nombre/revisión del documento, SHA-256, estado, validación y periodo de vigencia. El registro inicial `evidencias/registro.json` está vacío deliberadamente: no contiene capacidades ni evidencias ficticias.
+`certificacion/evidencias.js` conserva un contrato documental heredado para registros estructurados y escenarios JSON de CLI. `evidencias/registro.json` permanece vacío deliberadamente. Este contrato no constituye una puerta documental global para la interfaz local ni para los datos técnicos independientes introducidos por el ingeniero.
 
-La política `evaluarUsoEvidencia` solo autoriza el uso cuando el estado es `VIGENTE_VALIDADA`, la validación humana está `APROBADA`, existe responsable y fecha de aprobación, el fabricante y la referencia coinciden exactamente, la evidencia está vigente en la fecha de evaluación y se aporta el contenido documental para verificar que su SHA-256 coincide con el registro. Si no se aporta contenido o el hash no coincide, el uso queda bloqueado. Una aprobación posterior a la fecha evaluada también bloquea el uso. Los errores estructurales bloquean por defecto.
+La función `evaluarUsoEvidencia` informa de la estructura, vigencia, coincidencia de fabricante/referencia y comprobación SHA-256 de una evidencia cuando se aporta ese objeto al cálculo. En el motor actual, las incidencias de esa evidencia se incorporan como advertencias; no impiden por sí solas realizar la operación matemática. El flujo de datos técnicos `datoTecnico` puede operar sin fabricante, referencia ni documento local. La decisión `NO_UTILIZAR` del profesional sí excluye expresamente el dato.
 
-`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. `validarRegistroEvidencias` valida el contenedor y rechaza identificadores duplicados. El módulo de evidencias no descarga ni almacena documentos por sí mismo; la interfaz local conserva los archivos en IndexedDB. La resolución del documento binario por ID local está implementada en la capa de almacenamiento del navegador para la revisión de datos técnicos. La conexión de esos registros locales con la CLI y con el motor mecánico todavía está pendiente. Una huella correcta demuestra integridad respecto del contenido comparado, no autenticidad, autoría, vigencia ni validez técnica del documento.
+`verificarIntegridad` compara el SHA-256 del contenido disponible con la huella registrada. `validarRegistroEvidencias` valida la estructura del registro heredado y rechaza identificadores duplicados. SHA-256 demuestra coincidencia de bytes, no autenticidad, autoría, vigencia ni validez técnica. La CLI procesa escenarios JSON; todavía no accede directamente al almacén IndexedDB del navegador. Esta limitación de integración no bloquea la interfaz local ni obliga a utilizar el registro heredado.
 
-**Límite de confianza actual:** el código comprueba los campos de aprobación declarados en el registro, pero todavía no autentica al responsable ni protege el registro frente a modificaciones no autorizadas. Por tanto, la aprobación humana es un metadato comprobado sintácticamente, no un control de identidad/autoridad implantado. No usar este prototipo como flujo real de aprobación hasta incorporar validación humana explícita y auditoría verificable local. No se añadirá autenticación central ni backend.
+**Límite de confianza:** los campos declarados en el registro no autentican al responsable ni crean una auditoría inviolable. No se debe presentar ese registro como un sistema de aprobación acreditado ni como prueba suficiente de validez técnica. No se añadirá autenticación central ni backend.
 
 ## Inventario de componentes obligatorios
 
@@ -63,7 +63,7 @@ La CLI carga y valida `evidencias/registro.json`. Cuando un escenario aporta `ev
 
 ## Arquitectura de persistencia local-first
 
-La aplicación no dispone de backend de datos. `app/local/almacen-local.js` abre IndexedDB (`pilot-racks-local`) en el dispositivo del usuario y guarda espacios, proyectos, documentos binarios, eventos, métodos, componentes y datos técnicos versionados. `app/app.js` ofrece creación/listado, descarga de originales y copia JSON exportable/importable.
+La aplicación no dispone de backend de datos. `app/local/almacen-local.js` abre IndexedDB (`pilot-racks-local`) en el dispositivo del usuario y guarda espacios, proyectos, documentos binarios, croquis, eventos, métodos, componentes y datos técnicos versionados. `app/app.js` ofrece creación/listado, descarga de originales, miniaturas de imágenes y copia JSON exportable/importable.
 
 GitHub Pages sirve archivos estáticos. El service worker (`sw.js`) cachea el shell de la aplicación; no existe endpoint de subida. La CSP limita `connect-src` al mismo origen. No se incluyen SDKs de analítica ni API externas.
 
