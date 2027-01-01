@@ -24,6 +24,7 @@ export function renderizarInformeHtml({ espacio, proyecto, registro, documentos 
   const plantilla = PLANTILLAS_EXPEDIENTE.find(item => item.id === registro.tipo);
   if (!plantilla) throw new Error('La plantilla del registro ya no está disponible.');
   const adjuntos = documentos.filter(doc => (registro.documentoIds || []).includes(doc.id));
+  const componentesProyecto = componentes.filter(item => item.proyectoId === proyecto.id);
   const htmlCroquis = croquis.map(item => {
     const imagen = imagenes[item.id];
     const vista = imagen ? `<img src="${escaparInforme(imagen)}" alt="${escaparInforme(item.titulo)}">` : '';
@@ -36,7 +37,6 @@ export function renderizarInformeHtml({ espacio, proyecto, registro, documentos 
       <p>Observaciones: ${escaparInforme(item.observaciones || 'Sin observaciones')}</p>
       <p>SHA-256 del original: <code>${escaparInforme(item.sha256)}</code></p></article>`;
   }).join('');
-  const componentesProyecto = componentes.filter(item => item.proyectoId === proyecto.id);
   const htmlComponentes = seccionLista('Componentes registrados', componentesProyecto, item =>
     `<article><h3>${escaparInforme(item.nombre)}</h3><p>Tipo: ${escaparInforme(item.tipo)} · Ubicación: ${escaparInforme(item.ubicacion || 'No indicada')}</p>
     <p>Fabricante/referencia: ${escaparInforme(item.fabricante || 'No indicado')} / ${escaparInforme(item.referencia || 'No indicada')}</p>
