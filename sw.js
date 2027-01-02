@@ -1,4 +1,4 @@
-const CACHE = 'pilot-racks-shell-v14';
+const CACHE = 'pilot-racks-shell-v15';
 const SHELL = ['./', './index.html', './favicon.svg', './app/styles.css', './app/informe.css', './app/app.js', './app/reportes.mjs', './app/validacion-integral.mjs', './app/local/almacen-local.js', './certificacion/datos-tecnicos.mjs', './certificacion/croquis.mjs', './certificacion/hallazgos.mjs', './certificacion/expediente.mjs', './certificacion/informe-html.mjs', './certificacion/validaciones-consolidadas.mjs', './certificacion/planos-estanteria.mjs', './certificacion/informe-consolidado-html.mjs', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {

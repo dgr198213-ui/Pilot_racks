@@ -148,6 +148,46 @@ await comprobar('rechaza un detalle de vanos mal escrito', async () => {
   await contexto.close();
 });
 
+await comprobar('dibuja doble fondo, elementos de nave y avisa de interferencias', async () => {
+  const { contexto, pagina } = await prepararProyecto();
+  await pagina.fill('#naveAncho', '20000');
+  await pagina.fill('#naveLongitud', '12000');
+  await pagina.fill('#rackIdentificador', 'R-DF');
+  await pagina.fill('#rackNombre', 'Doble');
+  await pagina.fill('#rackProfundidad', '2400');
+  await pagina.selectOption('#rackFondos', '2');
+  await pagina.fill('#rackSeparacion', '200');
+  await pagina.click('#formGeometria button[type=submit]');
+  await pagina.locator('#listaPlanos [data-plano]').first().waitFor();
+  assert.equal(await pagina.locator('#listaPlanos svg rect[data-fondo]').count(), 4, 'dos fondos en planta y dos en perfil');
+  await pagina.fill('#elementosNave', 'pilar: 1000, 1000, 400, 400\npasillo: 0, 2400, 20000, 3000\npuerta: 8000, 0, 3000, 200');
+  await pagina.click('#formElementos button[type=submit]');
+  await pagina.waitForFunction(() => document.querySelector('#planoGeneral').textContent.includes('Interferencia'));
+  assert.equal(await pagina.locator('#planoGeneral svg [data-elemento]').count(), 3);
+  const [informe] = await Promise.all([pagina.waitForEvent('popup'), pagina.click('button:has-text("informe consolidado")')]);
+  await informe.waitForSelector('.firma');
+  assert.equal(await informe.locator('table.elementos tbody tr').count(), 3);
+  const texto = await informe.textContent('body');
+  assert.ok(texto.includes('R-DF interfiere con pilar'), 'falta la interferencia');
+  assert.ok(texto.includes('Doble fondo'));
+  await contexto.close();
+});
+
+await comprobar('no corta cotas en estanterías anchas', async () => {
+  const { contexto, pagina } = await prepararProyecto();
+  await pagina.fill('#rackIdentificador', 'R-W');
+  await pagina.fill('#rackNombre', 'Ancha');
+  await pagina.fill('#rackVanos', '2700,2700,2700,2700');
+  await pagina.click('#formGeometria button[type=submit]');
+  await pagina.locator('#listaPlanos [data-plano]').first().waitFor();
+  const fuera = await pagina.locator('#listaPlanos .vista-plano svg').evaluateAll(lista => lista.flatMap(svg => {
+    const m = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll('text')].filter(t => { const b = t.getBoundingClientRect(); return b.left < m.left || b.right > m.right; }).map(t => t.textContent);
+  }));
+  assert.deepEqual(fuera, []);
+  await contexto.close();
+});
+
 await navegador.close();
 servidor.close();
 process.exit(fallos.length ? 1 : 0);
