@@ -1,5 +1,6 @@
 import { generarPlanosEstanteria, generarPlanoGeneralInstalacion } from './planos-estanteria.mjs';
 import { consolidarValidaciones, TIPOS_VALIDACION } from './validaciones-consolidadas.mjs';
+import { evaluarCertificado } from './certificado.mjs';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -101,15 +102,28 @@ export function renderizarInformeConsolidadoHtml({
           : 'No hay evidencia documental completa: aporta el informe y registra su identificación, fecha y alcance.')
       : 'Informe de IT no exigible por antigüedad para instalación nueva de hasta un año.')
     : 'Condición/antigüedad no registrada en el expediente; requisito documental de IT pendiente de determinar.';
-  const certificado = resumen.estado === 'PREPARADO_PARA_APROBACION'
-    ? 'EXPEDIENTE PREPARADO PARA REVISIÓN, APROBACIÓN Y FIRMA DEL PROFESIONAL COMPETENTE. Este documento no es un certificado emitido.'
-    : 'CERTIFICADO FAVORABLE NO PROCEDENTE: existen validaciones ausentes, pendientes, sin evidencia o no conformes.';
+  const evaluacion = evaluarCertificado({
+    proyecto, validaciones, documentos: docs, contextoIT,
+    modelos: modelos.filter(item => item.proyectoId === proyecto.id)
+  });
+  // El plano puede aportar bloqueos propios (interferencias o geometría no representable).
+  const emitir = evaluacion.emitible && resumen.estado !== 'BLOQUEADO' && planoGeneralHtml.startsWith('<article');
+  const pendientes = [...evaluacion.motivos, ...(resumen.estado === 'BLOQUEADO' ? [resumen.motivo] : [])];
+  const firmante = evaluacion.ingeniero;
+  const datosFirmante = [firmante.nombre, firmante.titulacion, firmante.colegiado && 'Colegiado n.º ' + firmante.colegiado, firmante.entidad].filter(Boolean).map(esc).join('<br>');
+  const titulo = emitir ? 'Certificado de validación técnica' : 'Informe técnico consolidado de validación';
+  const conclusion = emitir
+    ? 'Las validaciones del expediente constan como conformes o no aplicables, con su norma y justificación, bajo la responsabilidad del ingeniero firmante.'
+    : resumen.motivo;
+  const detalle = latest.map(item => `<tr><th>${esc(ETIQUETAS[item.tipo])}</th><td>${esc(item.norma || 'No indicada')}</td><td>${esc(item.justificacion || 'No indicada')}</td><td>${esc(item.responsable || 'No indicado')}</td></tr>`).join('');
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Informe técnico consolidado · ${esc(proyecto.nombre)}</title>
+  <title>${titulo} · ${esc(proyecto.nombre)}</title>
   <link rel="stylesheet" href="./app/informe.css"></head><body>
-  <h1>Informe técnico consolidado de validación</h1>
+  <h1>${titulo}</h1>
   <p class="meta">Pilot_racks · Generado localmente el ${esc(fechaGeneracion)} · Expediente único ${esc(proyecto.id)}</p>
-  <div class="estado">${esc(certificado)}<br>Estado agregado: ${esc(resumen.estado)}</div>
+  <div class="estado">${emitir
+    ? 'CONFORME. Carece de validez sin la firma del ingeniero responsable.'
+    : 'NO CERTIFICABLE. Pendiente: ' + esc(pendientes.join(' '))}</div>
   <h2>1. Identificación y alcance</h2><table>
     <tr><th>Espacio / profesional</th><td>${esc(espacio.nombre)} · ${esc(espacio.profesional || 'No indicado')}</td></tr>
     <tr><th>Proyecto / instalación</th><td>${esc(proyecto.nombre)} · ${esc(proyecto.cliente || 'Cliente no indicado')}</td></tr>
@@ -119,19 +133,21 @@ export function renderizarInformeConsolidadoHtml({
   <h2>2. Documentación examinada</h2><table><thead><tr><th>Documento</th><th>Categoría</th><th>Estado declarado</th><th>Huella SHA-256</th></tr></thead><tbody>${docsHtml || '<tr><td colspan="4">No hay documentos asociados.</td></tr>'}</tbody></table>
   <h2>3. Validaciones integradas</h2><table class="validaciones"><thead><tr><th>Bloque</th><th>Estado</th><th>Alcance</th><th>Criterios</th><th>Resultado</th><th>Limitaciones</th></tr></thead><tbody>${filas}</tbody></table>
   <p><strong>Resultado conjunto:</strong> ${esc(resumen.motivo)}</p>
+  <h3>Norma, justificación y responsable de cada validación</h3><table class="respaldo"><thead><tr><th>Bloque</th><th>Norma aplicada</th><th>Justificación</th><th>Responsable</th></tr></thead><tbody>${detalle || '<tr><td colspan="4">Sin validaciones.</td></tr>'}</tbody></table>
   <h2>4. Componentes y cargas</h2><table><thead><tr><th>Componente</th><th>Tipo</th><th>Fabricante</th><th>Referencia</th><th>Ubicación</th><th>Identificación</th></tr></thead><tbody>${componentesHtml || '<tr><td colspan="6">No hay componentes registrados.</td></tr>'}</tbody></table>
   <h2>5. Planos de instalación y estanterías</h2>
   <p>Los planos siguientes se generan a partir de la geometría guardada en el expediente. Las dimensiones no introducidas no se infieren. Los planos deben revisarse y completarse con todos los componentes y detalles que correspondan antes de su aprobación.</p>
   ${planoGeneralHtml}\n  ${planosHtml || '<p>No hay geometrías individuales de estanterías guardadas.</p>'}
   <h2>6. Requisito documental de IT</h2><p>${esc(it)}</p>
-  <h2>7. Conclusión, reservas y asuntos pendientes</h2><p>${esc(resumen.motivo)}</p>
+  <h2>7. Conclusión, reservas y asuntos pendientes</h2><p>${esc(conclusion)}</p>
   <p>Las reservas, exclusiones y verificaciones no realizadas deben completarse en los resultados individuales de validación antes de la firma.</p>
   <section class="cierre">
-  <h2>8. Certificado conjunto — propuesta para aprobación profesional</h2>
-  <p>La propuesta de certificado comprende la totalidad de las validaciones anteriores, la documentación relacionada y los planos que forman parte de este expediente. No constituye certificación hasta que la persona competente confirme el alcance, revise los resultados, incorpore su cualificación y firme la versión definitiva.</p>
-  <div class="firma"><div>Persona competente / ingeniero responsable<br>Nombre, titulación y cualificación</div><div>Fecha y firma</div></div>
-  <div class="aviso"><strong>Limitación esencial:</strong> la presencia de un archivo no acredita su suficiencia, vigencia, autenticidad ni conformidad. Los resultados dependen de los datos, hipótesis, métodos y evidencias identificados. Pilot_racks no ejecuta inspecciones ni certifica automáticamente; la decisión final corresponde al profesional competente.</div>
+  <h2>8. ${emitir ? 'Certificación y firma' : 'Firma'}</h2>
+  <p>${emitir
+    ? `${esc(firmante.nombre)}, ${esc(firmante.titulacion)}, certifica bajo su responsabilidad que la instalación «${esc(proyecto.nombre)}», en el alcance descrito en este expediente, es conforme según: ${esc(evaluacion.normas.join('; '))}.`
+    : 'Este informe no certifica la instalación mientras queden asuntos pendientes.'}</p>
+  <div class="firma"><div>${datosFirmante || 'Ingeniero responsable<br>Nombre, titulación y n.º de colegiado'}</div><div>Lugar, fecha y firma</div></div>
+  <div class="aviso">Los datos, las normas aplicadas, las justificaciones y las evidencias los aporta el ingeniero firmante, que responde de su contenido. Pilot_racks los ordena y comprueba que estén completos; no los verifica técnicamente.</div>
   </section>
-  <p class="meta">Salida HTML imprimible. Utiliza Imprimir → Guardar como PDF y comprueba paginación, escalas y legibilidad antes de distribuir.</p>
   </body></html>`;
 }
