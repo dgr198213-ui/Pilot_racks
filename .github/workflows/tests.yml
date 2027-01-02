@@ -35,3 +35,9 @@ jobs:
         run: npm test
       - name: Run demo verification
         run: npm run verify
+      - name: Install browser for end-to-end tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npm run test:navegador

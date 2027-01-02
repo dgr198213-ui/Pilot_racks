@@ -5,6 +5,7 @@
   "description": "Aplicación local-first para ingeniería y verificación técnica de estanterías industriales",
   "scripts": {
     "test": "node test/run.js && node test/datos-tecnicos.mjs && node test/croquis.mjs && node test/expediente.mjs && node test/reportes.mjs && node test/hallazgos.mjs && node test/validaciones-consolidadas.mjs && node test/planos-estanteria.mjs",
+    "test:navegador": "node test/navegador.mjs",
     "verify": "node certificacion/cli.js escenarios/demo.json"
   },
   "engines": {
