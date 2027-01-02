@@ -72,6 +72,45 @@ await comprobar('el informe consolidado aplica sus estilos', async () => {
   await contexto.close();
 });
 
+await comprobar('la maquetación del informe no corta textos ni separa la firma', async () => {
+  const { contexto, pagina } = await prepararProyecto();
+  await pagina.fill('#rackIdentificador', 'R-01');
+  await pagina.fill('#rackNombre', 'A');
+  await pagina.click('#formGeometria button[type=submit]');
+  await pagina.locator('#listaPlanos [data-plano]').first().waitFor();
+  const [informe] = await Promise.all([pagina.waitForEvent('popup'), pagina.click('button:has-text("informe consolidado")')]);
+  await informe.waitForSelector('.firma');
+  await informe.setViewportSize({ width: 794, height: 1123 });
+  await informe.waitForFunction(() => getComputedStyle(document.querySelector('.estado')).borderTopStyle === 'solid');
+  const r = await informe.evaluate(() => {
+    const fuera = [...document.querySelectorAll('.svg svg')].flatMap(svg => {
+      const m = svg.getBoundingClientRect();
+      return [...svg.querySelectorAll('text')].filter(t => {
+        const b = t.getBoundingClientRect();
+        return b.left < m.left || b.right > m.right || b.top < m.top || b.bottom > m.bottom;
+      }).map(t => t.textContent);
+    });
+    const tabla = [...document.querySelectorAll('table')].find(t => t.textContent.includes('Limitaciones'));
+    const partidas = [];
+    for (const celda of tabla.querySelectorAll('th,td')) {
+      const nodo = celda.firstChild;
+      if (!nodo || nodo.nodeType !== 3) continue;
+      for (const m of nodo.textContent.matchAll(/\S+/g)) {
+        const rango = document.createRange();
+        rango.setStart(nodo, m.index); rango.setEnd(nodo, m.index + m[0].length);
+        if (rango.getClientRects().length > 1) partidas.push(m[0]);
+      }
+    }
+    return { fuera, partidas, firma: getComputedStyle(document.querySelector('.cierre') || document.body).breakInside,
+      detalle: document.body.textContent.includes('DETALLE DE ESTANTERÍAS') };
+  });
+  assert.deepEqual(r.fuera, [], 'textos fuera del plano');
+  assert.deepEqual([...new Set(r.partidas)], [], 'palabras partidas');
+  assert.equal(r.firma, 'avoid');
+  assert.ok(r.detalle, 'falta el detalle ampliado');
+  await contexto.close();
+});
+
 await navegador.close();
 servidor.close();
 process.exit(fallos.length ? 1 : 0);

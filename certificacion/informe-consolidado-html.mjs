@@ -27,7 +27,7 @@ function filasValidaciones(validaciones) {
   })));
   const filas = TIPOS_VALIDACION.map(tipo => {
     const item = latest.find(value => value.tipo === tipo);
-    return `<tr><th>${esc(ETIQUETAS[tipo])}</th><td>${esc(item?.estado || 'SIN_EVIDENCIA')}</td><td>${esc(item?.alcance || 'No definido')}</td><td>${esc(item?.criterios || 'No indicados')}</td><td>${esc(item?.resultado || 'No se ha documentado resultado')}</td><td>${esc(item?.limitaciones || 'No indicadas')}</td></tr>`;
+    return `<tr><th>${esc(ETIQUETAS[tipo])}</th><td>${esc((item?.estado || 'SIN_EVIDENCIA').replaceAll('_', ' '))}</td><td>${esc(item?.alcance || 'No definido')}</td><td>${esc(item?.criterios || 'No indicados')}</td><td>${esc(item?.resultado || 'No se ha documentado resultado')}</td><td>${esc(item?.limitaciones || 'No indicadas')}</td></tr>`;
   }).join('');
   return { filas, resumen, latest };
 }
@@ -107,7 +107,7 @@ export function renderizarInformeConsolidadoHtml({
     <tr><th>Alcance</th><td>${esc(latest.find(item => item.tipo === 'USO')?.alcance || 'Pendiente de definir')}</td></tr>
   </table>
   <h2>2. Documentación examinada</h2><table><thead><tr><th>Documento</th><th>Categoría</th><th>Estado declarado</th><th>Huella SHA-256</th></tr></thead><tbody>${docsHtml || '<tr><td colspan="4">No hay documentos asociados.</td></tr>'}</tbody></table>
-  <h2>3. Validaciones integradas</h2><table><thead><tr><th>Bloque</th><th>Estado</th><th>Alcance</th><th>Criterios</th><th>Resultado</th><th>Limitaciones</th></tr></thead><tbody>${filas}</tbody></table>
+  <h2>3. Validaciones integradas</h2><table class="validaciones"><thead><tr><th>Bloque</th><th>Estado</th><th>Alcance</th><th>Criterios</th><th>Resultado</th><th>Limitaciones</th></tr></thead><tbody>${filas}</tbody></table>
   <p><strong>Resultado conjunto:</strong> ${esc(resumen.motivo)}</p>
   <h2>4. Componentes y cargas</h2><table><thead><tr><th>Componente</th><th>Tipo</th><th>Fabricante</th><th>Referencia</th><th>Ubicación</th><th>Identificación</th></tr></thead><tbody>${componentesHtml || '<tr><td colspan="6">No hay componentes registrados.</td></tr>'}</tbody></table>
   <h2>5. Planos de instalación y estanterías</h2>
@@ -116,10 +116,12 @@ export function renderizarInformeConsolidadoHtml({
   <h2>6. Requisito documental de IT</h2><p>${esc(it)}</p>
   <h2>7. Conclusión, reservas y asuntos pendientes</h2><p>${esc(resumen.motivo)}</p>
   <p>Las reservas, exclusiones y verificaciones no realizadas deben completarse en los resultados individuales de validación antes de la firma.</p>
+  <section class="cierre">
   <h2>8. Certificado conjunto — propuesta para aprobación profesional</h2>
   <p>La propuesta de certificado comprende la totalidad de las validaciones anteriores, la documentación relacionada y los planos que forman parte de este expediente. No constituye certificación hasta que la persona competente confirme el alcance, revise los resultados, incorpore su cualificación y firme la versión definitiva.</p>
   <div class="firma"><div>Persona competente / ingeniero responsable<br>Nombre, titulación y cualificación</div><div>Fecha y firma</div></div>
   <div class="aviso"><strong>Limitación esencial:</strong> la presencia de un archivo no acredita su suficiencia, vigencia, autenticidad ni conformidad. Los resultados dependen de los datos, hipótesis, métodos y evidencias identificados. Pilot_racks no ejecuta inspecciones ni certifica automáticamente; la decisión final corresponde al profesional competente.</div>
+  </section>
   <p class="meta">Salida HTML imprimible. Utiliza Imprimir → Guardar como PDF y comprueba paginación, escalas y legibilidad antes de distribuir.</p>
   </body></html>`;
 }

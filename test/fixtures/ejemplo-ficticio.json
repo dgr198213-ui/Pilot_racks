@@ -1,0 +1,25 @@
+{
+  "aviso": "DATOS FICTICIOS PARA PRUEBAS. No usar para calcular, certificar ni cargar ninguna instalación real.",
+  "ficticio": true,
+  "estado": "ESTIMADO",
+  "fabricante": "FICTICIO-Racks",
+  "sistema": "DEMO-100",
+  "estanterias": [
+    {"id": "EJ-01", "modulos": 4, "anchoLibreMm": 2700, "fondoMm": 1100, "nivelesMm": [1500, 3000, 4500], "palesPorNivel": 3, "kgPorPale": 800},
+    {"id": "EJ-02", "modulos": 3, "anchoLibreMm": 1800, "fondoMm": 1100, "nivelesMm": [1750, 3500], "palesPorNivel": 2, "kgPorPale": 1000}
+  ],
+  "tablaLargueros": [
+    {"vanoMm": 1800, "kgPorNivel": 3000},
+    {"vanoMm": 2700, "kgPorNivel": 2500}
+  ],
+  "tablaModulos": [
+    {"primerNivelHastaMm": 1500, "kgPorModulo": 9000},
+    {"primerNivelHastaMm": 2000, "kgPorModulo": 8000}
+  ],
+  "implantacion": {
+    "naveMm": {"largo": 20000, "ancho": 10000},
+    "pasilloMm": 2900,
+    "pilares": [{"xMm": 10000, "yMm": 5000, "ladoMm": 300}],
+    "puertas": [{"pared": "sur", "xMm": 1000, "anchoMm": 3000}]
+  }
+}

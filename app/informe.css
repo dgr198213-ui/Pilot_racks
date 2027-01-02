@@ -1,7 +1,8 @@
 *{box-sizing:border-box}body{font:10pt/1.45 Arial,sans-serif;color:#17212b;margin:18mm}
 h1{font-size:20pt;margin:0}h2{font-size:14pt;border-bottom:1px solid #667085;padding-bottom:2mm;margin-top:10mm}
 h3{font-size:11pt;margin:5mm 0 2mm}.meta{color:#475467;font-size:8pt}
-table{width:100%;border-collapse:collapse;margin:3mm 0}th,td{border:1px solid #d0d5dd;padding:2mm;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;margin:3mm 0}th,td{border:1px solid #d0d5dd;padding:2mm;text-align:left;vertical-align:top;overflow-wrap:break-word}
+.validaciones{font-size:8pt}.cierre,.firma{break-inside:avoid}
 th{background:#f2f4f7}.estado{padding:4mm;border:2px solid #475467;margin:5mm 0;font-weight:bold}
 .plano{break-inside:avoid;border:1px solid #d0d5dd;padding:3mm;margin:4mm 0}.svg svg{width:100%;height:auto;max-height:180mm}
 .firma{margin-top:20mm;display:grid;grid-template-columns:1fr 1fr;gap:20mm}.firma div{border-top:1px solid #333;padding-top:2mm;min-height:20mm}

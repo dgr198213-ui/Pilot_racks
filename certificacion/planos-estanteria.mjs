@@ -71,7 +71,7 @@ function dimensionVertical(x, y1, y2, label) {
   return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#333"/>
     <line x1="${x - 8}" y1="${y1}" x2="${x + 8}" y2="${y1}" stroke="#333"/>
     <line x1="${x - 8}" y1="${y2}" x2="${x + 8}" y2="${y2}" stroke="#333"/>
-    <text x="${x - 12}" y="${(y1 + y2) / 2}" text-anchor="end" font-size="16" font-family="Arial">${escapar(label)}</text>`;
+    <text transform="translate(${x - 12} ${(y1 + y2) / 2}) rotate(-90)" text-anchor="middle" font-size="16" font-family="Arial">${escapar(label)}</text>`;
 }
 
 /**
@@ -195,19 +195,36 @@ export function generarPlanoGeneralInstalacion(modelos = []) {
   const canvasWidth = 1100, canvasHeight = 760, margin = 90;
   const scale = Math.min((canvasWidth - margin*2)/naveAnchoMm,(canvasHeight-margin*2)/naveLongitudMm);
   const drawW = naveAnchoMm*scale, drawH = naveLongitudMm*scale;
-  const ox = (canvasWidth-drawW)/2, oy = (canvasHeight-drawH)/2;
+  // Si las estanterías ocupan poco dentro de la nave, se añade un detalle ampliado a la derecha.
+  const minX = Math.min(...racks.map(r => r.x)), maxX = Math.max(...racks.map(r => r.x + r.width));
+  const minY = Math.min(...racks.map(r => r.y)), maxY = Math.max(...racks.map(r => r.y + r.depth));
+  const conDetalle = drawW <= 400 && (maxX - minX) * scale < drawW * 0.5;
+  const ox = conDetalle ? 60 : (canvasWidth-drawW)/2, oy = (canvasHeight-drawH)/2;
   const rects = racks.map(rack => {
     const x = ox + rack.x*scale;
     const y = oy + drawH - (rack.y+rack.depth)*scale;
-    return `<rect x="${x}" y="${y}" width="${rack.width*scale}" height="${rack.depth*scale}" fill="#e8eef6" stroke="#172b4d" stroke-width="2"/>
-      <text x="${x+rack.width*scale/2}" y="${y+rack.depth*scale/2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Arial">${escapar(rack.id)} · ${rack.orientacion}°</text>`;
+    return `<rect x="${x}" y="${y}" width="${rack.width*scale}" height="${rack.depth*scale}" fill="#e8eef6" stroke="#172b4d" stroke-width="2"/>${conDetalle ? '' : `<text x="${x+rack.width*scale/2}" y="${y+rack.depth*scale/2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Arial">${escapar(rack.id)} · ${rack.orientacion}°</text>`}`;
   }).join('');
+  let detalle = '';
+  if (conDetalle) {
+    const caja = { x: 500, y: 130, ancho: 560, alto: 520 };
+    const k = Math.min(caja.ancho / (maxX - minX), caja.alto / (maxY - minY));
+    const dx = caja.x + (caja.ancho - (maxX - minX) * k) / 2;
+    const dy = caja.y + (caja.alto - (maxY - minY) * k) / 2;
+    detalle = `<text x="${caja.x}" y="100" font-size="18" font-family="Arial" font-weight="bold">DETALLE DE ESTANTERÍAS (ampliado)</text>` +
+      racks.map(rack => {
+        const x = dx + (rack.x - minX) * k, y = dy + (maxY - rack.y - rack.depth) * k;
+        return `<rect x="${x}" y="${y}" width="${rack.width * k}" height="${rack.depth * k}" fill="#e8eef6" stroke="#172b4d" stroke-width="2"/>
+      <text x="${x + rack.width * k / 2}" y="${y + rack.depth * k / 2}" text-anchor="middle" dominant-baseline="middle" font-size="18" font-family="Arial">${escapar(rack.id)} · ${rack.orientacion}°</text>`;
+      }).join('');
+  }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" role="img" aria-label="Plano general de planta de instalación">
     <title>Plano general de planta · ${naveAnchoMm} × ${naveLongitudMm} mm</title>
     <rect x="1" y="1" width="${canvasWidth-2}" height="${canvasHeight-2}" fill="white" stroke="#222"/>
     <text x="35" y="42" font-size="24" font-family="Arial" font-weight="bold">PLANTA GENERAL DE INSTALACIÓN</text>
     <rect x="${ox}" y="${oy}" width="${drawW}" height="${drawH}" fill="none" stroke="#111" stroke-width="4"/>
     ${rects}
+    ${detalle}
     <text x="${canvasWidth/2}" y="${canvasHeight-25}" text-anchor="middle" font-size="17" font-family="Arial">Nave: ${naveAnchoMm} × ${naveLongitudMm} mm · Origen X/Y: esquina inferior izquierda</text>
   </svg>`;
   return Object.freeze({ vista:'PLANTA_GENERAL', formato:'SVG', dimensiones:{naveAnchoMm,naveLongitudMm,numeroEstanterias:racks.length}, svg });
