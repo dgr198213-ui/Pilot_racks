@@ -188,6 +188,61 @@ await comprobar('no corta cotas en estanterías anchas', async () => {
   await contexto.close();
 });
 
+await comprobar('emite certificado solo con todo completo y lo retira si cambia la geometría', async () => {
+  const { contexto, pagina } = await prepararProyecto();
+  const estado = texto => pagina.waitForFunction(t => document.querySelector('#estado').textContent.includes(t), texto);
+  const guardarRack = async id => {
+    await pagina.fill('#rackIdentificador', id);
+    await pagina.fill('#rackNombre', id);
+    await pagina.click('#formGeometria button[type=submit]');
+    await estado('Geometría guardada');
+  };
+  const titulo = async () => {
+    const [informe] = await Promise.all([pagina.waitForEvent('popup'), pagina.click('button:has-text("informe consolidado")')]);
+    await informe.waitForSelector('.firma');
+    const datos = { h1: await informe.textContent('h1'), cuerpo: await informe.textContent('body') };
+    await informe.close();
+    return datos;
+  };
+  await guardarRack('R-C');
+  await pagina.fill('#ingNombre', 'Ana Prueba');
+  await pagina.fill('#ingTitulacion', 'Ingeniera industrial');
+  await pagina.click('#formIngeniero button[type=submit]');
+  await estado('ingeniero guardados');
+  await pagina.fill('#fechaInstalacion', '2026-12-01');
+  await pagina.fill('#fechaEvaluacion', '2027-01-02');
+  await pagina.selectOption('#condicionInstalacion', 'NUEVA');
+  await pagina.click('#formAntiguedad button[type=submit]');
+  await pagina.waitForFunction(() => document.querySelector('#resultadoIT').textContent.includes('NO EXIGIBLE'));
+  await pagina.selectOption('#tipoValidacion', 'DOCUMENTAL');
+  await pagina.selectOption('#estadoValidacion', 'CONFORME');
+  await pagina.fill('#alcanceValidacion', 'Total');
+  await pagina.fill('#criteriosValidacion', 'Criterio');
+  await pagina.fill('#resultadoValidacion', 'Cumple');
+  await pagina.click('#formValidacionTecnica button[type=submit]');
+  await estado('responsable, norma aplicada y justificación');
+  assert.equal((await titulo()).h1, 'Informe técnico consolidado de validación');
+  await pagina.fill('#normaValidacion', 'Norma de prueba');
+  await pagina.fill('#justificacionValidacion', 'Justificación de prueba');
+  await pagina.fill('#responsableValidacion', 'Ana Prueba');
+  for (const tipo of ['DOCUMENTAL', 'ESTATICA', 'MONTAJE', 'COMPONENTES', 'CARGAS', 'USO']) {
+    await pagina.evaluate(() => { document.querySelector('#estado').textContent = ''; });
+    await pagina.selectOption('#tipoValidacion', tipo);
+    await pagina.click('#formValidacionTecnica button[type=submit]');
+    await estado('Validación guardada');
+  }
+  const certificado = await titulo();
+  assert.equal(certificado.h1, 'Certificado de validación técnica', certificado.cuerpo.slice(0, 600));
+  assert.ok(certificado.cuerpo.includes('Ana Prueba, Ingeniera industrial, certifica bajo su responsabilidad'));
+  await pagina.evaluate(() => { document.querySelector('#estado').textContent = ''; });
+  await pagina.fill('#rackX', '8000');
+  await guardarRack('R-D');
+  const despues = await titulo();
+  assert.equal(despues.h1, 'Informe técnico consolidado de validación');
+  assert.ok(despues.cuerpo.includes('la geometría cambió después de validar'));
+  await contexto.close();
+});
+
 await navegador.close();
 servidor.close();
 process.exit(fallos.length ? 1 : 0);

@@ -320,10 +320,19 @@ export async function iniciarAlmacenLocal() {
     guardarElementosNave: async (espacioId, proyectoId, elementosNave = []) => {
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto no pertenece al espacio activo.');
-      const actualizado = { ...proyecto, elementosNave };
+      const actualizado = { ...proyecto, elementosNave, elementosActualizados: new Date().toISOString() };
       await transaccion(db, ['proyectos'], 'readwrite', tx => tx.objectStore('proyectos').put(actualizado));
       await registrarEvento(db, espacioId, 'ELEMENTOS_NAVE_ACTUALIZADOS', { proyectoId, total: elementosNave.length });
       return actualizado;
+    },
+    guardarIngeniero: async (espacioId, proyectoId, datos = {}) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto no pertenece al espacio activo.');
+      const ingeniero = Object.fromEntries(['nombre', 'titulacion', 'colegiado', 'entidad'].map(campo => [campo, String(datos[campo] || '').trim()]));
+      if (!ingeniero.nombre || !ingeniero.titulacion) throw new Error('Indica al menos el nombre y la titulación del ingeniero.');
+      await transaccion(db, ['proyectos'], 'readwrite', tx => tx.objectStore('proyectos').put({ ...proyecto, ingeniero }));
+      await registrarEvento(db, espacioId, 'INGENIERO_ACTUALIZADO', { proyectoId });
+      return ingeniero;
     },
     guardarModeloGeometrico: async (espacioId, proyectoId, datos = {}) => {
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
@@ -379,6 +388,10 @@ export async function iniciarAlmacenLocal() {
       if (estado === 'CONFORME' && (!String(datos.alcance || '').trim() || !String(datos.criterios || '').trim() || !String(datos.resultado || '').trim())) {
         throw new Error('Para declarar una validación conforme debes documentar alcance, criterios aplicados y resultado.');
       }
+      const norma = String(datos.norma || '').trim();
+      if (['CONFORME', 'NO_APLICABLE'].includes(estado) && (!norma || !justificacion || !String(datos.responsable || '').trim())) {
+        throw new Error('Para declarar conforme o no aplicable indica responsable, norma aplicada y justificación.');
+      }
       if (estado === 'NO_CONFORME' && !String(datos.resultado || '').trim()) {
         throw new Error('Una validación no conforme debe describir el resultado desfavorable.');
       }
@@ -388,7 +401,7 @@ export async function iniciarAlmacenLocal() {
         if (!doc || doc.espacioId !== espacioId || (doc.proyectoId && doc.proyectoId !== proyectoId)) throw new Error('La evidencia debe pertenecer al espacio y al proyecto o biblioteca compartida.');
       }
       const registro = {
-        id: id(), espacioId, proyectoId, tipo, estado, justificacion,
+        id: id(), espacioId, proyectoId, tipo, estado, justificacion, norma,
         alcance: String(datos.alcance || '').trim(), criterios: String(datos.criterios || '').trim(),
         resultado: String(datos.resultado || '').trim(), limitaciones: String(datos.limitaciones || '').trim(),
         documentoIds, responsable: String(datos.responsable || '').trim(),

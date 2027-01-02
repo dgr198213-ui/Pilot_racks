@@ -32,16 +32,26 @@ assert.match(html,/VISTA ALZADO/);
 assert.match(html,/VISTA PERFIL/);
 assert.match(html,/PLANTA GENERAL DE INSTALACIÓN/);
 assert.match(html,/Bastidor A/);
-assert.match(html,/PREPARADO PARA REVISIÓN, APROBACIÓN Y FIRMA/);
-assert.match(html,/no es un certificado emitido/);
+// Conforme sin norma, responsable ni ingeniero: no certifica.
+assert.match(html,/NO CERTIFICABLE/);
+assert.match(html,/falta responsable, norma aplicada/);
+
+const completo = renderizarInformeConsolidadoHtml({
+  espacio, proyecto:{ ...proyecto, ingeniero:{ nombre:'Ana Prueba', titulacion:'Ingeniera industrial' } }, modelos, documentos,
+  validaciones: validaciones.map(item => ({ ...item, norma:'Norma de prueba', responsable:'Ana Prueba' })),
+  contextoIT:{exigible:false}
+});
+assert.match(completo,/<h1>Certificado de validación técnica<\/h1>/);
+assert.match(completo,/certifica bajo su responsabilidad/);
+assert.doesNotMatch(completo,/NO CERTIFICABLE/);
 
 const bloqueado = renderizarInformeConsolidadoHtml({espacio,proyecto,validaciones:[],modelos:[],contextoIT:{exigible:false}});
-assert.match(bloqueado,/CERTIFICADO FAVORABLE NO PROCEDENTE/);
-assert.match(bloqueado,/BLOQUEADO/);
+assert.match(bloqueado,/NO CERTIFICABLE/);
+assert.doesNotMatch(bloqueado,/<h1>Certificado/);
 const sinContexto = renderizarInformeConsolidadoHtml({espacio,proyecto,validaciones,modelos});
-assert.match(sinContexto,/CERTIFICADO FAVORABLE NO PROCEDENTE/);
+assert.match(sinContexto,/NO CERTIFICABLE/);
 const itPendiente = renderizarInformeConsolidadoHtml({espacio,proyecto,validaciones,modelos,contextoIT:{exigible:true,informeIT:{}}});
-assert.match(itPendiente,/CERTIFICADO FAVORABLE NO PROCEDENTE/);
+assert.match(itPendiente,/NO CERTIFICABLE/);
 assert.match(itPendiente,/informe IT externo es exigible/);
 assert.throws(() => renderizarInformeConsolidadoHtml({}),/necesita espacio y proyecto/);
 console.log('Informe consolidado y certificado conjunto: pruebas correctas.');

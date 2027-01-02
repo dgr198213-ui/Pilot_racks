@@ -1,3 +1,4 @@
+import { evaluarCertificado } from '../certificacion/certificado.mjs';
 import { iniciarAlmacenLocal } from './local/almacen-local.js';
 import { parsearDetalleVanos, parsearElementosNave, generarPlanosEstanteria, generarPlanoGeneralInstalacion } from '../certificacion/planos-estanteria.mjs';
 import { consolidarValidaciones, determinarExigenciaIT, TIPOS_VALIDACION } from '../certificacion/validaciones-consolidadas.mjs';
@@ -45,6 +46,14 @@ function crearInterfaz() {
   section.innerHTML = `
     <h2>Expediente único · Geometría, planos y validaciones</h2>
     <p>Define la geometría de cada estantería para generar sus tres vistas. Registra las seis validaciones dentro del mismo proyecto. Todos los datos permanecen en IndexedDB local.</p>
+    <h3>Ingeniero que firma</h3>
+    <form id="formIngeniero" class="formulario">
+      <label>Nombre y apellidos<input id="ingNombre" maxlength="160" required></label>
+      <label>Titulación<input id="ingTitulacion" maxlength="160" required></label>
+      <label>N.º de colegiado<input id="ingColegiado" maxlength="60"></label>
+      <label>Entidad o empresa<input id="ingEntidad" maxlength="160"></label>
+      <button type="submit">Guardar datos del ingeniero</button>
+    </form>
     <h3>Datos de antigüedad y condición de la instalación</h3>
     <form id="formAntiguedad" class="formulario">
       <div class="rejilla">
@@ -117,14 +126,16 @@ function crearInterfaz() {
       </label>
       <label>Alcance de la comprobación<textarea id="alcanceValidacion" rows="2" maxlength="2000"></textarea></label>
       <label>Criterios / referencia normativa exacta<textarea id="criteriosValidacion" rows="2" maxlength="2000" placeholder="Norma, edición, cláusula, figura o tabla"></textarea></label>
-      <label>Resultado y justificación técnica<textarea id="resultadoValidacion" rows="3" maxlength="4000"></textarea></label>
+      <label>Norma aplicada (código, edición y apartado)<input id="normaValidacion" maxlength="300"></label>
+      <label>Resultado de la comprobación<textarea id="resultadoValidacion" rows="3" maxlength="4000"></textarea></label>
+      <label>Justificación (por qué cumple o no aplica)<textarea id="justificacionValidacion" rows="3" maxlength="4000"></textarea></label>
       <label>Limitaciones, reservas y exclusiones<textarea id="limitacionesValidacion" rows="2" maxlength="2000"></textarea></label>
       <label>Responsable declarado<input id="responsableValidacion" maxlength="160"></label>
       <label>Evidencias documentales asociadas<select id="documentosValidacion" multiple size="4"></select></label>
       <button type="submit">Guardar revisión de esta validación</button>
     </form>
     <div id="resumenValidaciones" class="lista"></div>
-    <p class="nota">El estado consolidado solo indica si el expediente está preparado para revisión profesional. No emite ni autoriza automáticamente el certificado. La evidencia adjunta, los cálculos y las reglas normativas deben ser revisados por el ingeniero.</p>
+    <p class="nota">Con todo completo, el informe sale como certificado para firmar. Guárdalo como PDF y fírmalo a mano o con tu certificado digital (por ejemplo, con AutoFirma). El contenido técnico es responsabilidad de quien firma.</p>
   `;
   host.prepend(section);
 
@@ -157,6 +168,19 @@ function crearInterfaz() {
     } catch (error) { document.querySelector('#estado').textContent = error.message; }
   });
 
+  $('#formIngeniero').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      if (!proyectoId) throw new Error('Crea o selecciona primero un proyecto.');
+      await almacen.guardarIngeniero(espacioId, proyectoId, {
+        nombre: $('#ingNombre').value, titulacion: $('#ingTitulacion').value,
+        colegiado: $('#ingColegiado').value, entidad: $('#ingEntidad').value
+      });
+      await cargarDatos();
+      document.querySelector('#estado').textContent = 'Datos del ingeniero guardados.';
+    } catch (error) { document.querySelector('#estado').textContent = error.message; }
+  });
+
   $('#formElementos').addEventListener('submit', async event => {
     event.preventDefault();
     try {
@@ -177,7 +201,8 @@ function crearInterfaz() {
         resultado: $('#resultadoValidacion').value, limitaciones: $('#limitacionesValidacion').value,
         responsable: $('#responsableValidacion').value,
         documentoIds: [...$('#documentosValidacion').selectedOptions].map(option => option.value),
-        justificacion: $('#resultadoValidacion').value
+        norma: $('#normaValidacion').value,
+        justificacion: $('#justificacionValidacion').value
       });
       await cargarDatos();
       document.querySelector('#estado').textContent = 'Validación guardada en el expediente local. La revisión profesional sigue siendo necesaria.';
@@ -302,6 +327,13 @@ async function cargarDatos() {
   const registros = validaciones.filter(item => item.proyectoId === proyectoId);
   const latest = new Map();
   for (const item of registros.sort((a,b) => a.creado.localeCompare(b.creado))) latest.set(item.tipo, item);
+  const certificacion = evaluarCertificado({
+    proyecto: proyecto || {}, validaciones: registros, modelos: delProyecto, documentos,
+    contextoIT: contexto ? { ...determinarExigenciaIT(contexto), informeIT: contexto.informeIT } : null
+  });
+  for (const [campo, selector] of [['nombre','#ingNombre'],['titulacion','#ingTitulacion'],['colegiado','#ingColegiado'],['entidad','#ingEntidad']]) {
+    $(selector).value = proyecto?.ingeniero?.[campo] || '';
+  }
   const resumen = estadoConsolidado(registros);
   const labels = {
     DOCUMENTAL:'Documental', ESTATICA:'Estática / estructural', MONTAJE:'Montaje',
@@ -312,7 +344,7 @@ async function cargarDatos() {
       <span>Validaciones registradas: ${latest.size}/${TIPOS_VALIDACION.length}</span>
       <small>${escapar(resumen.motivo)}</small>
       <small>Pendientes de crear: ${escapar(resumen.faltantes.join(', ') || 'Ninguna')}</small>
-      <small>Bloqueos: ${escapar(resumen.bloqueos.map(item => item.tipo + ': ' + item.estado).join(' · ') || 'Ninguno')}</small>
+      <small>Para certificar: ${escapar(certificacion.emitible ? 'Completo. Genera el informe y fírmalo.' : certificacion.motivos.join(' '))}</small>
     </article>
     ${[...latest.values()].map(item => `<article class="item"><strong>${escapar(labels[item.tipo] || item.tipo)}</strong><span>${escapar(item.estado)} · Rev. ${escapar(item.revision)}</span><small>${escapar(item.resultado || 'Sin resultado detallado')}</small><small>Alcance: ${escapar(item.alcance || 'No indicado')} · Criterios: ${escapar(item.criterios || 'No indicados')}</small></article>`).join('')}
   `;
