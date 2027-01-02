@@ -111,6 +111,43 @@ await comprobar('la maquetación del informe no corta textos ni separa la firma'
   await contexto.close();
 });
 
+await comprobar('admite vanos con anchuras y niveles distintos', async () => {
+  const { contexto, pagina } = await prepararProyecto();
+  await pagina.fill('#rackIdentificador', 'R-02');
+  await pagina.fill('#rackNombre', 'Mixta');
+  await pagina.fill('#rackDetalleVanos', '2700: 1500, 3000, 4500\n1800: 1750, 3500');
+  await pagina.click('#formGeometria button[type=submit]');
+  await pagina.locator('#listaPlanos [data-plano]').first().waitFor();
+  const svg = await pagina.locator('#listaPlanos .vista-plano svg').allInnerTexts().catch(() => []);
+  const textos = await pagina.locator('#listaPlanos .vista-plano svg text').allTextContents();
+  for (const esperado of ['N01 · 1500 mm', 'N01 · 1750 mm', 'N03 · 4500 mm', 'N02 · 3500 mm', 'V01 · 2700 mm', 'V02 · 1800 mm']) {
+    assert.ok(textos.includes(esperado), 'falta ' + esperado + ' ' + svg.length);
+  }
+  const solapes = await pagina.locator('#listaPlanos .vista-plano svg').evaluateAll(lista => lista.flatMap(svg => {
+    const cajas = [...svg.querySelectorAll('text')].map(t => [t.textContent, t.getBoundingClientRect()]);
+    return cajas.flatMap(([a, r], i) => cajas.slice(i + 1)
+      .filter(([, q]) => r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top)
+      .map(([b]) => a + ' / ' + b));
+  }));
+  assert.deepEqual(solapes, [], 'textos solapados');
+  const [informe] = await Promise.all([pagina.waitForEvent('popup'), pagina.click('button:has-text("informe consolidado")')]);
+  await informe.waitForSelector('.firma');
+  const filas = await informe.locator('table.vanos tbody tr').allInnerTexts();
+  assert.deepEqual(filas.map(f => f.replace(/\s+/g, ' ').trim()), ['V01 2700 1500, 3000, 4500', 'V02 1800 1750, 3500']);
+  await contexto.close();
+});
+
+await comprobar('rechaza un detalle de vanos mal escrito', async () => {
+  const { contexto, pagina } = await prepararProyecto();
+  await pagina.fill('#rackIdentificador', 'R-03');
+  await pagina.fill('#rackNombre', 'Error');
+  await pagina.fill('#rackDetalleVanos', '2700 1500, 3000');
+  await pagina.click('#formGeometria button[type=submit]');
+  await pagina.waitForFunction(() => document.querySelector('#estado').textContent.includes('línea 1'));
+  assert.equal(await pagina.locator('#listaPlanos [data-plano]').count(), 0);
+  await contexto.close();
+});
+
 await navegador.close();
 servidor.close();
 process.exit(fallos.length ? 1 : 0);

@@ -1,5 +1,5 @@
 import { iniciarAlmacenLocal } from './local/almacen-local.js';
-import { generarPlanosEstanteria, generarPlanoGeneralInstalacion } from '../certificacion/planos-estanteria.mjs';
+import { parsearDetalleVanos, generarPlanosEstanteria, generarPlanoGeneralInstalacion } from '../certificacion/planos-estanteria.mjs';
 import { consolidarValidaciones, determinarExigenciaIT, TIPOS_VALIDACION } from '../certificacion/validaciones-consolidadas.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -82,6 +82,7 @@ function crearInterfaz() {
       <label>Longitud interior de nave (mm)<input id="naveLongitud" type="number" min="1" step="1" required value="50000"></label>
       <label>Anchura de cada vano (mm), separada por comas<input id="rackVanos" required value="2700,2700" placeholder="2700,2700,2700"></label>
       <label>Cotas de niveles (mm), separadas por comas<input id="rackNiveles" required value="500,3000,5500" placeholder="500,3000,5500"></label>
+      <label>Vanos distintos (opcional): una línea por vano, «anchura: cotas». Si lo rellenas, sustituye a los dos campos anteriores.<textarea id="rackDetalleVanos" rows="4" placeholder="2700: 1500, 3000, 4500&#10;1800: 1750, 3500"></textarea></label>
       <button type="submit">Guardar geometría y generar planta, alzado y perfil</button>
     </form>
     <h4>Plano general de planta</h4><div id="planoGeneral" class="vista-plano"></div><button id="descargarPlanoGeneral" class="secundario" type="button">Descargar planta general SVG</button><div id="listaPlanos" class="lista"></div>
@@ -125,7 +126,8 @@ function crearInterfaz() {
       if (!proyectoId) throw new Error('Crea o selecciona primero un proyecto.');
       const anchuras = parsearListaNumerica($('#rackVanos').value, 'las anchuras de vanos');
       const cotas = parsearListaNumerica($('#rackNiveles').value, 'las cotas de niveles');
-      const vanos = anchuras.map((anchuraMm, index) => ({
+      const detalle = parsearDetalleVanos($('#rackDetalleVanos').value);
+      const vanos = detalle.length ? detalle : anchuras.map((anchuraMm, index) => ({
         id: 'V' + String(index + 1).padStart(2, '0'), anchuraMm,
         niveles: cotas.map((cotaMm, nivelIndex) => ({ id: 'N' + String(nivelIndex + 1).padStart(2, '0'), cotaMm }))
       }));

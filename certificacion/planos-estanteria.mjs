@@ -38,6 +38,22 @@ function validarModelo(rack) {
   };
 }
 
+/** Convierte líneas "anchura: cota, cota" en vanos. Una línea por vano, en mm. */
+export function parsearDetalleVanos(texto) {
+  return String(texto || '').split('\n').map(linea => linea.trim()).filter(Boolean).map((linea, index) => {
+    const partes = linea.split(':');
+    const anchuraMm = Number(partes[0]);
+    const cotas = String(partes[1] || '').split(',').map(valor => Number(valor.trim()));
+    if (partes.length !== 2 || !(anchuraMm > 0) || cotas.some(cota => !(cota > 0))) {
+      throw new Error(`Detalle de vanos, línea ${index + 1}: usa el formato "2700: 1500, 3000" (mm).`);
+    }
+    return {
+      id: 'V' + String(index + 1).padStart(2, '0'), anchuraMm,
+      niveles: cotas.sort((a, b) => a - b).map((cotaMm, n) => ({ id: 'N' + String(n + 1).padStart(2, '0'), cotaMm }))
+    };
+  });
+}
+
 function svgBase({ id, nombre, vista, ancho, alto, contenido, cotaPrincipal, cotaSecundaria }) {
   const margin = 90;
   const maxW = 1100;
@@ -87,8 +103,11 @@ export function generarPlanosEstanteria(entrada) {
     vanosAcumulados.push({ ...vano, xInicio: acumulado, xFin: acumulado + vano.anchuraMm });
     acumulado += vano.anchuraMm;
   }
-  const niveles = [...new Map(rack.vanos.flatMap(vano => vano.niveles).map(nivel => [nivel.id, nivel])).values()]
+  // Por cota y no por identificador: cada vano puede tener sus propias alturas.
+  const niveles = [...new Map(rack.vanos.flatMap(vano => vano.niveles).map(nivel => [nivel.cotaMm, nivel])).values()]
     .sort((a, b) => a.cotaMm - b.cotaMm);
+  const firma = vano => `${vano.anchuraMm}:${vano.niveles.map(nivel => nivel.cotaMm).join(',')}`;
+  const vanosDistintos = new Set(rack.vanos.map(firma)).size > 1;
 
   const planta = svgBase({
     ...rack, vista: 'PLANTA', ancho: rack.anchuraTotalMm, alto: rack.profundidadMm,
@@ -119,10 +138,15 @@ export function generarPlanosEstanteria(entrada) {
         const py = y + drawH - nivel.cotaMm * scale;
         return `<line x1="${x + vano.xInicio * scale}" y1="${py}" x2="${x + vano.xFin * scale}" y2="${py}" stroke="#245b86" stroke-width="5"/>`;
       }).join('')).join('');
-      const cotas = niveles.map(nivel => {
-        const py = y + drawH - nivel.cotaMm * scale;
-        return `<text x="${x + drawW + 12}" y="${py + 5}" font-size="14" font-family="Arial">${escapar(nivel.id)} · ${nivel.cotaMm} mm</text>`;
-      }).join('');
+      const etiqueta = (px, py, texto, ancla = 'start') =>
+        `<text x="${px}" y="${py}" text-anchor="${ancla}" font-size="14" font-family="Arial">${escapar(texto)}</text>`;
+      const cotas = !vanosDistintos
+        ? niveles.map(nivel => etiqueta(x + drawW + 12, y + drawH - nivel.cotaMm * scale + 5, `${nivel.id} · ${nivel.cotaMm} mm`)).join('')
+        : vanosAcumulados.map(vano => {
+          const centro = x + (vano.xInicio + vano.xFin) * scale / 2;
+          return vano.niveles.map(nivel => etiqueta(centro, y + drawH - nivel.cotaMm * scale - 7, `${nivel.id} · ${nivel.cotaMm} mm`, 'middle')).join('') +
+            etiqueta(centro, y + drawH - 8, `${vano.id} · ${vano.anchuraMm} mm`, 'middle');
+        }).join('');
       return `<rect x="${x}" y="${y}" width="${drawW}" height="${drawH}" fill="none" stroke="#111" stroke-width="2"/>${postes}${vigas}${cotas}${dimensionHorizontal(x, x + drawW, y - 25, `${rack.anchuraTotalMm} mm`)}${dimensionVertical(x - 30, y, y + drawH, `${rack.alturaMm} mm`)}`;
     }
   });
@@ -145,7 +169,7 @@ export function generarPlanosEstanteria(entrada) {
     profundidadMm: rack.profundidadMm,
     alturaMm: rack.alturaMm,
     numeroVanos: rack.vanos.length,
-    numeroNiveles: niveles.length
+    numeroNiveles: Math.max(...rack.vanos.map(vano => vano.niveles.length))
   };
   return Object.freeze([
     Object.freeze({ vista: 'PLANTA', formato: 'SVG', identificador: rack.id, dimensiones, svg: planta }),
