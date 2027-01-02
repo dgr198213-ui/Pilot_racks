@@ -32,6 +32,11 @@ function filasValidaciones(validaciones) {
   return { filas, resumen, latest };
 }
 
+function tablaVanos(rack) {
+  const filas = rack.vanos.map(vano => `<tr><td>${esc(vano.id)}</td><td>${esc(vano.anchuraMm)}</td><td>${esc(vano.niveles.map(nivel => nivel.cotaMm).join(', '))}</td></tr>`).join('');
+  return `<h3>${esc(rack.identificador)} · Detalle por vano</h3><table class="vanos"><thead><tr><th>Vano</th><th>Anchura (mm)</th><th>Cotas de niveles (mm)</th></tr></thead><tbody>${filas}</tbody></table>`;
+}
+
 function planoSvg(rack, plano) {
   return `<article class="plano"><h3>${esc(rack.identificador)} · ${esc(rack.nombre)} · ${esc(plano.vista)}</h3>
     <div class="svg">${plano.svg}</div>
@@ -52,7 +57,7 @@ export function renderizarInformeConsolidadoHtml({
   ).join('');
   const planosHtml = modelos.filter(item => item.proyectoId === proyecto.id).map(rack => {
     // La geometría se presenta como vistas generadas en la propia aplicación.
-        return generarPlanosEstanteria({
+        return tablaVanos(rack) + generarPlanosEstanteria({
       id:rack.identificador, nombre:rack.nombre, profundidadMm:rack.profundidadMm,
       alturaMm:rack.alturaMm, vanos:rack.vanos
     }).map(plano => planoSvg(rack,plano)).join('');
