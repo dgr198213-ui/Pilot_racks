@@ -34,7 +34,7 @@ function filasValidaciones(validaciones) {
 
 function tablaVanos(rack) {
   const filas = rack.vanos.map(vano => `<tr><td>${esc(vano.id)}</td><td>${esc(vano.anchuraMm)}</td><td>${esc(vano.niveles.map(nivel => nivel.cotaMm).join(', '))}</td></tr>`).join('');
-  return `<h3>${esc(rack.identificador)} · Detalle por vano</h3><table class="vanos"><thead><tr><th>Vano</th><th>Anchura (mm)</th><th>Cotas de niveles (mm)</th></tr></thead><tbody>${filas}</tbody></table>`;
+  return `<h3>${esc(rack.identificador)} · Detalle por vano · ${Number(rack.fondos) === 2 ? `Doble fondo (separación ${esc(rack.separacionFondosMm)} mm)` : 'Fondo simple'}</h3><table class="vanos"><thead><tr><th>Vano</th><th>Anchura (mm)</th><th>Cotas de niveles (mm)</th></tr></thead><tbody>${filas}</tbody></table>`;
 }
 
 function planoSvg(rack, plano) {
@@ -57,10 +57,7 @@ export function renderizarInformeConsolidadoHtml({
   ).join('');
   const planosHtml = modelos.filter(item => item.proyectoId === proyecto.id).map(rack => {
     // La geometría se presenta como vistas generadas en la propia aplicación.
-        return tablaVanos(rack) + generarPlanosEstanteria({
-      id:rack.identificador, nombre:rack.nombre, profundidadMm:rack.profundidadMm,
-      alturaMm:rack.alturaMm, vanos:rack.vanos
-    }).map(plano => planoSvg(rack,plano)).join('');
+        return tablaVanos(rack) + generarPlanosEstanteria({ ...rack, id: rack.identificador }).map(plano => planoSvg(rack,plano)).join('');
   }).join('');
   const datosIT = contextoIT?.informeIT || {};
   const documentoIT = docs.find(doc => doc.id === datosIT.documentoId && doc.categoria === 'INFORME_IT_EXTERNO');
@@ -81,8 +78,16 @@ export function renderizarInformeConsolidadoHtml({
   let planoGeneralHtml = '<p>No hay geometrías de estanterías guardadas.</p>';
   if (modelos.length) {
     try {
-      const planoGeneral = generarPlanoGeneralInstalacion(modelos.filter(item => item.proyectoId === proyecto.id));
+      const elementos = proyecto.elementosNave || [];
+      const planoGeneral = generarPlanoGeneralInstalacion(modelos.filter(item => item.proyectoId === proyecto.id), elementos);
       planoGeneralHtml = `<article class="plano"><h3>Plano general de planta de la instalación</h3><div class="svg">${planoGeneral.svg}</div></article>`;
+      if (elementos.length) {
+        planoGeneralHtml += `<h3>Elementos de la nave declarados</h3><table class="elementos"><thead><tr><th>N.º</th><th>Tipo</th><th>X (mm)</th><th>Y (mm)</th><th>Ancho (mm)</th><th>Fondo (mm)</th></tr></thead><tbody>${elementos.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.tipo)}</td><td>${esc(e.x)}</td><td>${esc(e.y)}</td><td>${esc(e.ancho)}</td><td>${esc(e.fondo)}</td></tr>`).join('')}</tbody></table>`;
+      }
+      if (planoGeneral.conflictos.length) {
+        planoGeneralHtml += `<p><strong>Interferencias detectadas:</strong> ${esc(planoGeneral.conflictos.join('; '))}.</p>`;
+        resumen = { ...resumen, estado: 'BLOQUEADO', motivo: resumen.motivo + ' Hay interferencias entre estanterías y elementos de la nave.' };
+      }
     } catch (error) {
       planoGeneralHtml = '<p>Plano general pendiente: ' + esc(error.message) + '</p>';
     }

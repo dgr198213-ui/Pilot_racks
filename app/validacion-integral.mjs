@@ -1,5 +1,5 @@
 import { iniciarAlmacenLocal } from './local/almacen-local.js';
-import { parsearDetalleVanos, generarPlanosEstanteria, generarPlanoGeneralInstalacion } from '../certificacion/planos-estanteria.mjs';
+import { parsearDetalleVanos, parsearElementosNave, generarPlanosEstanteria, generarPlanoGeneralInstalacion } from '../certificacion/planos-estanteria.mjs';
 import { consolidarValidaciones, determinarExigenciaIT, TIPOS_VALIDACION } from '../certificacion/validaciones-consolidadas.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -80,10 +80,18 @@ function crearInterfaz() {
         <label>Anchura interior de nave (mm)<input id="naveAncho" type="number" min="1" step="1" required value="30000"></label>
       </div>
       <label>Longitud interior de nave (mm)<input id="naveLongitud" type="number" min="1" step="1" required value="50000"></label>
+      <div class="rejilla">
+        <label>Fondo<select id="rackFondos"><option value="1">Simple</option><option value="2">Doble</option></select></label>
+        <label>Separación entre fondos (mm, solo doble; incluida en la profundidad total)<input id="rackSeparacion" type="number" min="0" step="1" value="0"></label>
+      </div>
       <label>Anchura de cada vano (mm), separada por comas<input id="rackVanos" required value="2700,2700" placeholder="2700,2700,2700"></label>
       <label>Cotas de niveles (mm), separadas por comas<input id="rackNiveles" required value="500,3000,5500" placeholder="500,3000,5500"></label>
       <label>Vanos distintos (opcional): una línea por vano, «anchura: cotas». Si lo rellenas, sustituye a los dos campos anteriores.<textarea id="rackDetalleVanos" rows="4" placeholder="2700: 1500, 3000, 4500&#10;1800: 1750, 3500"></textarea></label>
       <button type="submit">Guardar geometría y generar planta, alzado y perfil</button>
+    </form>
+    <form id="formElementos" class="formulario">
+      <label>Elementos de la nave: una línea por elemento, «tipo: x, y, ancho, fondo» en mm. Tipos: pilar, puerta, pasillo, libre.<textarea id="elementosNave" rows="4" placeholder="pilar: 10000, 5000, 400, 400&#10;pasillo: 0, 2500, 20000, 3000"></textarea></label>
+      <button type="submit">Guardar elementos de la nave</button>
     </form>
     <h4>Plano general de planta</h4><div id="planoGeneral" class="vista-plano"></div><button id="descargarPlanoGeneral" class="secundario" type="button">Descargar planta general SVG</button><div id="listaPlanos" class="lista"></div>
     <h3>Validaciones del expediente</h3>
@@ -133,21 +141,29 @@ function crearInterfaz() {
       }));
       const rack = await almacen.guardarModeloGeometrico(espacioId, proyectoId, {
         identificador: $('#rackIdentificador').value, nombre: $('#rackNombre').value,
+        fondos: $('#rackFondos').value, separacionFondosMm: $('#rackSeparacion').value,
         profundidadMm: $('#rackProfundidad').value, alturaMm: $('#rackAltura').value, vanos,
         posicionXMm: $('#rackX').value, posicionYMm: $('#rackY').value,
         orientacionGrados: $('#rackOrientacion').value,
         naveAnchoMm: $('#naveAncho').value, naveLongitudMm: $('#naveLongitud').value
       });
-      const planos = generarPlanosEstanteria({
-        id: rack.identificador, nombre: rack.nombre, profundidadMm: rack.profundidadMm,
-        alturaMm: rack.alturaMm, vanos: rack.vanos
-      });
+      const planos = generarPlanosEstanteria({ ...rack, id: rack.identificador });
       mostrarPlanos(rack, planos);
       await cargarDatos();
       $('#formGeometria').reset();
       $('#rackProfundidad').value = '1100'; $('#rackAltura').value = '6000';
       $('#rackVanos').value = '2700,2700'; $('#rackNiveles').value = '500,3000,5500';
       document.querySelector('#estado').textContent = 'Geometría guardada localmente. Revisa las tres vistas y sus cotas.';
+    } catch (error) { document.querySelector('#estado').textContent = error.message; }
+  });
+
+  $('#formElementos').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      if (!proyectoId) throw new Error('Crea o selecciona primero un proyecto.');
+      await almacen.guardarElementosNave(espacioId, proyectoId, parsearElementosNave($('#elementosNave').value));
+      await cargarDatos();
+      document.querySelector('#estado').textContent = 'Elementos de la nave guardados localmente.';
     } catch (error) { document.querySelector('#estado').textContent = error.message; }
   });
 
@@ -204,7 +220,7 @@ function mostrarPlanos(rack, planos) {
   else target.replaceChildren(...container.childNodes);
 }
 
-function mostrarPlanoGeneral(modelos) {
+function mostrarPlanoGeneral(modelos, elementos = []) {
   const target = $('#planoGeneral');
   const button = $('#descargarPlanoGeneral');
   if (!target || !button) return;
@@ -214,9 +230,14 @@ function mostrarPlanoGeneral(modelos) {
     return;
   }
   try {
-    const plano = generarPlanoGeneralInstalacion(modelos);
+    const plano = generarPlanoGeneralInstalacion(modelos, elementos);
     target.innerHTML = plano.svg;
     button.disabled = false;
+    for (const conflicto of plano.conflictos) {
+      const aviso = document.createElement('p');
+      aviso.textContent = 'Interferencia: ' + conflicto;
+      target.append(aviso);
+    }
     button.onclick = () => descargarSvg('planta-general-instalacion.svg', plano.svg);
   } catch (error) {
     target.textContent = 'No se puede generar la planta general: ' + error.message;
@@ -264,15 +285,15 @@ async function cargarDatos() {
     }
   }
   const delProyecto = modelos.filter(item => item.proyectoId === proyectoId);
-  mostrarPlanoGeneral(delProyecto);
+  const proyecto = await almacen.obtenerProyecto(proyectoId);
+  const elementos = proyecto?.elementosNave || [];
+  $('#elementosNave').value = elementos.map(e => `${e.tipo}: ${e.x}, ${e.y}, ${e.ancho}, ${e.fondo}`).join('\n');
+  mostrarPlanoGeneral(delProyecto, elementos);
   const target = $('#listaPlanos');
   if (target) {
     target.replaceChildren();
     for (const rack of delProyecto) {
-      const planos = generarPlanosEstanteria({
-        id: rack.identificador, nombre: rack.nombre, profundidadMm: rack.profundidadMm,
-        alturaMm: rack.alturaMm, vanos: rack.vanos
-      });
+      const planos = generarPlanosEstanteria({ ...rack, id: rack.identificador });
       target.dataset.append = target.children.length ? 'true' : 'false';
       mostrarPlanos(rack, planos);
     }

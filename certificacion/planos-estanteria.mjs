@@ -7,6 +7,20 @@ function positivo(value, nombre) {
   return value;
 }
 
+function validarFondos(rack, profundidadMm) {
+  const fondos = Number(rack.fondos || 1);
+  const separacionFondosMm = fondos === 2 ? Number(rack.separacionFondosMm || 0) : 0;
+  if (![1, 2].includes(fondos)) throw new Error('El número de fondos debe ser 1 o 2.');
+  if (!(separacionFondosMm >= 0) || separacionFondosMm >= profundidadMm) throw new Error('La separación entre fondos debe ser menor que la profundidad total.');
+  return { fondos, separacionFondosMm };
+}
+
+/** Rectángulos de cada fondo a lo largo del eje de profundidad, en píxeles. */
+function tramosFondo(rack, inicio, escala) {
+  const fondo = (rack.profundidadMm - rack.separacionFondosMm) / rack.fondos;
+  return Array.from({ length: rack.fondos }, (_, i) => ({ desde: inicio + i * (fondo + rack.separacionFondosMm) * escala, tamano: fondo * escala }));
+}
+
 function validarModelo(rack) {
   if (!rack || typeof rack !== 'object') throw new Error('Debe aportarse el modelo geométrico de la estantería.');
   if (!String(rack.id || '').trim()) throw new Error('La estantería debe tener identificador.');
@@ -32,6 +46,7 @@ function validarModelo(rack) {
     id: String(rack.id),
     nombre: String(rack.nombre || rack.id),
     profundidadMm,
+    ...validarFondos(rack, profundidadMm),
     alturaMm,
     anchuraTotalMm,
     vanos
@@ -51,6 +66,23 @@ export function parsearDetalleVanos(texto) {
       id: 'V' + String(index + 1).padStart(2, '0'), anchuraMm,
       niveles: cotas.sort((a, b) => a - b).map((cotaMm, n) => ({ id: 'N' + String(n + 1).padStart(2, '0'), cotaMm }))
     };
+  });
+}
+
+export const TIPOS_ELEMENTO = ['pilar', 'puerta', 'pasillo', 'libre'];
+
+/** Convierte líneas "tipo: x, y, ancho, fondo" (mm, desde la esquina inferior izquierda) en elementos de nave. */
+export function parsearElementosNave(texto) {
+  return String(texto || '').split('\n').map(linea => linea.trim()).filter(Boolean).map((linea, index) => {
+    const partes = linea.split(':');
+    const tipo = partes[0].trim().toLowerCase();
+    const valores = String(partes[1] || '').split(',').map(valor => valor.trim());
+    const [x, y, ancho, fondo] = valores.map(Number);
+    if (partes.length !== 2 || !TIPOS_ELEMENTO.includes(tipo) || valores.length !== 4 || valores.includes('') ||
+        !(x >= 0) || !(y >= 0) || !(ancho > 0) || !(fondo > 0)) {
+      throw new Error(`Elementos de nave, línea ${index + 1}: usa "pilar|puerta|pasillo|libre: x, y, ancho, fondo" (mm).`);
+    }
+    return { tipo, x, y, ancho, fondo };
   });
 }
 
@@ -119,9 +151,11 @@ export function generarPlanosEstanteria(entrada) {
         return `<line x1="${px}" y1="${y}" x2="${px}" y2="${y + drawH}" stroke="#555" stroke-dasharray="5 4"/>`;
       }).join('');
       const labels = vanosAcumulados.map(vano =>
-        `<text x="${x + (vano.xInicio + vano.xFin) * scale / 2}" y="${y + drawH / 2}" text-anchor="middle" font-size="16" font-family="Arial">${escapar(vano.id)}</text>`
+        `<text x="${x + (vano.xInicio + vano.xFin) * scale / 2}" y="${y + tramosFondo(rack, 0, scale)[0].tamano / 2}" text-anchor="middle" font-size="16" font-family="Arial">${escapar(vano.id)}</text>`
       ).join('');
-      return `<rect x="${x}" y="${y}" width="${drawW}" height="${drawH}" fill="none" stroke="#111" stroke-width="4"/>${separaciones}${labels}${dimensionHorizontal(x, x + drawW, y - 25, `${rack.anchuraTotalMm} mm`)}${dimensionVertical(x - 30, y, y + drawH, `${rack.profundidadMm} mm`) }`;
+      const marcos = tramosFondo(rack, y, scale).map(tramo =>
+        `<rect data-fondo="1" x="${x}" y="${tramo.desde}" width="${drawW}" height="${tramo.tamano}" fill="none" stroke="#111" stroke-width="4"/>`).join('');
+      return `${marcos}${separaciones}${labels}${dimensionHorizontal(x, x + drawW, y - 25, `${rack.anchuraTotalMm} mm`)}${dimensionVertical(x - 30, y, y + drawH, `${rack.profundidadMm} mm`) }`;
     }
   });
 
@@ -141,7 +175,7 @@ export function generarPlanosEstanteria(entrada) {
       const etiqueta = (px, py, texto, ancla = 'start') =>
         `<text x="${px}" y="${py}" text-anchor="${ancla}" font-size="14" font-family="Arial">${escapar(texto)}</text>`;
       const cotas = !vanosDistintos
-        ? niveles.map(nivel => etiqueta(x + drawW + 12, y + drawH - nivel.cotaMm * scale + 5, `${nivel.id} · ${nivel.cotaMm} mm`)).join('')
+        ? niveles.map(nivel => etiqueta(x + drawW - 8, y + drawH - nivel.cotaMm * scale - 7, `${nivel.id} · ${nivel.cotaMm} mm`, 'end')).join('')
         : vanosAcumulados.map(vano => {
           const centro = x + (vano.xInicio + vano.xFin) * scale / 2;
           return vano.niveles.map(nivel => etiqueta(centro, y + drawH - nivel.cotaMm * scale - 7, `${nivel.id} · ${nivel.cotaMm} mm`, 'middle')).join('') +
@@ -158,9 +192,11 @@ export function generarPlanosEstanteria(entrada) {
     contenido: ({ x, y, scale, drawW, drawH }) => {
       const lineas = niveles.map(nivel => {
         const py = y + drawH - nivel.cotaMm * scale;
-        return `<line x1="${x}" y1="${py}" x2="${x + drawW}" y2="${py}" stroke="#245b86" stroke-width="4"/>`;
+        return tramosFondo(rack, x, scale).map(tramo => `<line x1="${tramo.desde}" y1="${py}" x2="${tramo.desde + tramo.tamano}" y2="${py}" stroke="#245b86" stroke-width="4"/>`).join('');
       }).join('');
-      return `<rect x="${x}" y="${y}" width="${drawW}" height="${drawH}" fill="none" stroke="#111" stroke-width="5"/>${lineas}${dimensionHorizontal(x, x + drawW, y - 25, `${rack.profundidadMm} mm`)}${dimensionVertical(x - 30, y, y + drawH, `${rack.alturaMm} mm`)}`;
+      const marcos = tramosFondo(rack, x, scale).map(tramo =>
+        `<rect data-fondo="1" x="${tramo.desde}" y="${y}" width="${tramo.tamano}" height="${drawH}" fill="none" stroke="#111" stroke-width="5"/>`).join('');
+      return `${marcos}${lineas}${dimensionHorizontal(x, x + drawW, y - 25, `${rack.profundidadMm} mm`)}${dimensionVertical(x - 30, y, y + drawH, `${rack.alturaMm} mm`)}`;
     }
   });
 
@@ -181,9 +217,9 @@ export function generarPlanosEstanteria(entrada) {
 /**
  * Plano general de implantación. Las coordenadas X/Y se miden desde el origen
  * inferior izquierdo de la nave, en mm. La orientación de 90/270 intercambia
- * la envolvente en planta; no representa todavía pasillos ni obstáculos.
+ * la envolvente en planta; los elementos de nave son rectángulos declarados por el usuario.
  */
-export function generarPlanoGeneralInstalacion(modelos = []) {
+export function generarPlanoGeneralInstalacion(modelos = [], elementos = []) {
   if (!Array.isArray(modelos) || modelos.length === 0) throw new Error('Añade al menos una estantería para generar la planta general.');
   const naveAnchoMm = Number(modelos[0].naveAnchoMm);
   const naveLongitudMm = Number(modelos[0].naveLongitudMm);
@@ -206,7 +242,7 @@ export function generarPlanoGeneralInstalacion(modelos = []) {
       throw new Error(`La estantería ${modelo.identificador} queda fuera de los límites de la nave.`);
     }
     return { id:String(modelo.identificador), nombre:String(modelo.nombre || modelo.identificador), x, y,
-      width:footprintWidth, depth:footprintDepth, orientacion };
+      width:footprintWidth, depth:footprintDepth, orientacion, fondos: Number(modelo.fondos || 1) };
   });
   for (let i = 0; i < racks.length; i++) {
     for (let j = i + 1; j < racks.length; j++) {
@@ -216,6 +252,20 @@ export function generarPlanoGeneralInstalacion(modelos = []) {
       if (overlap) throw new Error(`Las estanterías ${a.id} y ${b.id} se solapan en la planta.`);
     }
   }
+  const conflictos = [];
+  const conflictivas = new Set();
+  elementos.forEach((elemento, index) => {
+    if (elemento.x + elemento.ancho > naveAnchoMm || elemento.y + elemento.fondo > naveLongitudMm) {
+      throw new Error(`El elemento ${index + 1} (${elemento.tipo}) queda fuera de los límites de la nave.`);
+    }
+    for (const rack of racks) {
+      if (rack.x < elemento.x + elemento.ancho && rack.x + rack.width > elemento.x &&
+          rack.y < elemento.y + elemento.fondo && rack.y + rack.depth > elemento.y) {
+        conflictos.push(`${rack.id} interfiere con ${elemento.tipo} ${index + 1}`);
+        conflictivas.add(rack.id);
+      }
+    }
+  });
   const canvasWidth = 1100, canvasHeight = 760, margin = 90;
   const scale = Math.min((canvasWidth - margin*2)/naveAnchoMm,(canvasHeight-margin*2)/naveLongitudMm);
   const drawW = naveAnchoMm*scale, drawH = naveLongitudMm*scale;
@@ -227,8 +277,18 @@ export function generarPlanoGeneralInstalacion(modelos = []) {
   const rects = racks.map(rack => {
     const x = ox + rack.x*scale;
     const y = oy + drawH - (rack.y+rack.depth)*scale;
-    return `<rect x="${x}" y="${y}" width="${rack.width*scale}" height="${rack.depth*scale}" fill="#e8eef6" stroke="#172b4d" stroke-width="2"/>${conDetalle ? '' : `<text x="${x+rack.width*scale/2}" y="${y+rack.depth*scale/2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Arial">${escapar(rack.id)} · ${rack.orientacion}°</text>`}`;
+    return `<rect x="${x}" y="${y}" width="${rack.width*scale}" height="${rack.depth*scale}" fill="#e8eef6" stroke="${conflictivas.has(rack.id) ? '#b42318' : '#172b4d'}" stroke-width="${conflictivas.has(rack.id) ? 5 : 2}"/>${conDetalle ? '' : `<text x="${x+rack.width*scale/2}" y="${y+rack.depth*scale/2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Arial">${escapar(rack.id)} · ${rack.orientacion}°</text>`}`;
   }).join('');
+  const estilos = { pilar: 'fill="#475467"', puerta: 'fill="#b54708"', pasillo: 'fill="#f2f4f7" stroke="#667085" stroke-dasharray="8 5"', libre: 'fill="#ecfdf3" stroke="#067647" stroke-dasharray="4 4"' };
+  const dibujoElementos = elementos.map((elemento, index) => {
+    const x = ox + elemento.x * scale, y = oy + drawH - (elemento.y + elemento.fondo) * scale;
+    const w = elemento.ancho * scale, h = elemento.fondo * scale;
+    const nombre = elemento.tipo === 'pasillo' ? `pasillo ${index + 1} · ${Math.min(elemento.ancho, elemento.fondo)} mm` : `${elemento.tipo} ${index + 1}`;
+    const cabe = w > nombre.length * 7 && h > 16;
+    const texto = cabe ? `<text x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-family="Arial">${escapar(nombre)}</text>` : '';
+    return `<rect data-elemento="${elemento.tipo}" x="${x}" y="${y}" width="${w}" height="${h}" ${estilos[elemento.tipo]}/>${cabe && elemento.tipo !== 'pilar' && elemento.tipo !== 'puerta' ? texto : ''}`;
+  }).join('');
+  const leyenda = elementos.length ? `<text x="35" y="66" font-size="14" font-family="Arial">Gris oscuro: pilar · Naranja: puerta · Discontinuo: pasillo o zona libre · Rojo: interferencia</text>` : '';
   let detalle = '';
   if (conDetalle) {
     const caja = { x: 500, y: 130, ancho: 560, alto: 520 };
@@ -247,9 +307,11 @@ export function generarPlanoGeneralInstalacion(modelos = []) {
     <rect x="1" y="1" width="${canvasWidth-2}" height="${canvasHeight-2}" fill="white" stroke="#222"/>
     <text x="35" y="42" font-size="24" font-family="Arial" font-weight="bold">PLANTA GENERAL DE INSTALACIÓN</text>
     <rect x="${ox}" y="${oy}" width="${drawW}" height="${drawH}" fill="none" stroke="#111" stroke-width="4"/>
+    ${dibujoElementos}
     ${rects}
+    ${leyenda}
     ${detalle}
     <text x="${canvasWidth/2}" y="${canvasHeight-25}" text-anchor="middle" font-size="17" font-family="Arial">Nave: ${naveAnchoMm} × ${naveLongitudMm} mm · Origen X/Y: esquina inferior izquierda</text>
   </svg>`;
-  return Object.freeze({ vista:'PLANTA_GENERAL', formato:'SVG', dimensiones:{naveAnchoMm,naveLongitudMm,numeroEstanterias:racks.length}, svg });
+  return Object.freeze({ vista:'PLANTA_GENERAL', formato:'SVG', dimensiones:{naveAnchoMm,naveLongitudMm,numeroEstanterias:racks.length}, conflictos, svg });
 }

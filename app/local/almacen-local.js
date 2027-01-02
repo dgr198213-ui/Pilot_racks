@@ -316,6 +316,15 @@ export async function iniciarAlmacenLocal() {
       const store = db.transaction(['contextosInstalacion'], 'readonly').objectStore('contextosInstalacion');
       return peticion(store.index('espacioId').getAll(espacioId));
     },
+    obtenerProyecto: async proyectoId => peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId)),
+    guardarElementosNave: async (espacioId, proyectoId, elementosNave = []) => {
+      const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
+      if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto no pertenece al espacio activo.');
+      const actualizado = { ...proyecto, elementosNave };
+      await transaccion(db, ['proyectos'], 'readwrite', tx => tx.objectStore('proyectos').put(actualizado));
+      await registrarEvento(db, espacioId, 'ELEMENTOS_NAVE_ACTUALIZADOS', { proyectoId, total: elementosNave.length });
+      return actualizado;
+    },
     guardarModeloGeometrico: async (espacioId, proyectoId, datos = {}) => {
       const proyecto = await peticion(db.transaction(['proyectos'], 'readonly').objectStore('proyectos').get(proyectoId));
       if (!proyecto || proyecto.espacioId !== espacioId) throw new Error('El proyecto geométrico no pertenece al espacio activo.');
@@ -324,6 +333,7 @@ export async function iniciarAlmacenLocal() {
       const modelo = {
         id: id(), espacioId, proyectoId, identificador: String(datos.identificador || '').trim(),
         nombre: String(datos.nombre || '').trim(), profundidadMm: Number(datos.profundidadMm),
+        fondos: Number(datos.fondos || 1), separacionFondosMm: Number(datos.fondos) === 2 ? Number(datos.separacionFondosMm || 0) : 0,
         alturaMm: Number(datos.alturaMm), posicionXMm: Number(datos.posicionXMm || 0),
         posicionYMm: Number(datos.posicionYMm || 0), orientacionGrados: Number(datos.orientacionGrados || 0),
         naveAnchoMm: Number(datos.naveAnchoMm), naveLongitudMm: Number(datos.naveLongitudMm),
@@ -337,6 +347,7 @@ export async function iniciarAlmacenLocal() {
         revision: 1, creado: new Date().toISOString(), actualizado: new Date().toISOString()
       };
       if (!modelo.identificador || !modelo.nombre || !Number.isFinite(modelo.profundidadMm) || modelo.profundidadMm <= 0 ||
+          ![1,2].includes(modelo.fondos) || !(modelo.separacionFondosMm >= 0) || modelo.separacionFondosMm >= modelo.profundidadMm ||
           !Number.isFinite(modelo.alturaMm) || modelo.alturaMm <= 0 ||
           !Number.isFinite(modelo.posicionXMm) || modelo.posicionXMm < 0 ||
           !Number.isFinite(modelo.posicionYMm) || modelo.posicionYMm < 0 ||
